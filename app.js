@@ -1,11 +1,26 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v6';
-const PREF_PAIR = 'fx_pulse_pair_v6';
-const PREF_TF = 'fx_pulse_tf_v6';
-const TRADES_KEY = 'fx_pulse_trades_v6';
+const STORAGE_KEY = 'fx_pulse_td_key_v63';
+const PREF_PAIR = 'fx_pulse_pair_v63';
+const PREF_TF = 'fx_pulse_tf_v63';
+const PREF_PREC = 'fx_pulse_prec_v63';
+const TRADES_KEY = 'fx_pulse_trades_v63';
+
+const PRECISION_CONFIG = {
+    rapido:     { threshold: 15, label: 'Rápido' },
+    balanceado: { threshold: 26, label: 'Balanceado' },
+    pro:        { threshold: 38, label: 'Pro' },
+    quirurgico: { threshold: 52, label: 'Quirúrgico' }
+};
+
+function getPrecisionConfig() {
+    const sel = document.getElementById('precisionSelect');
+    const val = sel ? sel.value : 'pro';
+    return PRECISION_CONFIG[val] || PRECISION_CONFIG.pro;
+}
 
 let audioCtx = null;
 let analyser = null;
 let autoTimer = null;
+let evalTimer = null;
 let clockTimer = null;
 let deferredInstallPrompt = null;
 let specEnergy = 0.25;
@@ -14,11 +29,10 @@ let specPhase = 0;
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js?v=6.1').then(r => r.update()).catch(() => {});
+        navigator.serviceWorker.register('sw.js?v=6.3').then(r => r.update()).catch(() => {});
     });
 }
 
-// --- CAPTURAR EVENTO DE INSTALACIÓN ANDROID (PWA) ---
 window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
@@ -34,7 +48,6 @@ window.addEventListener('appinstalled', () => {
     if (btn) { btn.textContent = '✓ Instalada'; btn.disabled = true; }
 });
 
-// --- ALMACENAMIENTO ---
 function saveKey(val) {
     const clean = (val || '').trim();
     try { localStorage.setItem(STORAGE_KEY, clean); } catch (e) {}
@@ -61,11 +74,25 @@ function loadTrades() {
 }
 
 function saveTrades(list) {
-    try { localStorage.setItem(TRADES_KEY, JSON.stringify(list.slice(0, 100))); } catch (e) {}
+    try { localStorage.setItem(TRADES_KEY, JSON.stringify(list.slice(0, 150))); } catch (e) {}
 }
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
-function checkMarketStatus() {
+function isCryptoAsset(symbol) {
+    return ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'].includes(symbol);
+}
+
+function checkMarketStatus(symbol) {
+    const sym = symbol || document.getElementById('pairSelect').value;
+    const alertBox = document.getElementById('marketAlert');
+    const alertTitle = document.getElementById('marketAlertTitle');
+    const alertSub = document.getElementById('marketAlertSub');
+
+    if (isCryptoAsset(sym)) {
+        alertBox.hidden = true;
+        return false;
+    }
+
     const now = new Date();
     const dayUTC = now.getUTCDay();
     const hourUTC = now.getUTCHours();
@@ -75,15 +102,11 @@ function checkMarketStatus() {
         (dayUTC === 5 && hourUTC >= 22) ||
         (dayUTC === 0 && hourUTC < 22);
 
-    const alertBox = document.getElementById('marketAlert');
-    const alertTitle = document.getElementById('marketAlertTitle');
-    const alertSub = document.getElementById('marketAlertSub');
-
     if (isClosed) {
         alertBox.hidden = false;
-        alertTitle.textContent = '⛔ ACTIVO REAL CERRADO — SOLO OTC DEL BRÓKER';
+        alertTitle.textContent = `⛔ ACTIVO REAL CERRADO (${sym}) — SOLO OTC DEL BRÓKER`;
         alertSub.innerHTML =
-            'El mercado Forex interbancario está cerrado (fin de semana). Solo opera el <strong>OTC del bróker</strong>, cuyas cotizaciones no coinciden con Twelve Data.';
+            'El mercado real de este activo está cerrado (fin de semana). Solo opera el <strong>OTC del bróker</strong>, cuyas cotizaciones no coinciden con Twelve Data.';
     } else {
         alertBox.hidden = true;
     }
@@ -187,9 +210,13 @@ function startSpectrum() {
     requestAnimationFrame(frame);
 }
 
-// --- RELOJ ---
+// --- RELOJ DE VELA ---
 function tfSeconds(tf) {
-    return ({ '1min': 60, '5min': 300, '15min': 900, '30min': 1800, '1h': 3600, '4h': 14400 })[tf] || 300;
+    return ({
+        '1min': 60, '2min': 120, '5min': 300, '10min': 600,
+        '15min': 900, '30min': 1800, '45min': 2700,
+        '1h': 3600, '2h': 7200, '4h': 14400, '1day': 86400
+    })[tf] || 300;
 }
 
 function startClock() {
@@ -332,13 +359,13 @@ function evaluateCandles(candles) {
     if (m.hist > 0 && m.hist > m.prev) { score += 18; reasons.push('MACD alcista acelerando.'); }
     else if (m.hist < 0 && m.hist < m.prev) { score -= 18; reasons.push('MACD bajista acelerando.'); }
 
-    if (r <= 30 && stochK <= 25) { score += 26; reasons.push(`Confluencia de sobreventa: RSI ${r.toFixed(1)} y Estocástico ${stochK.toFixed(0)}.`); }
-    else if (r >= 70 && stochK >= 75) { score -= 26; reasons.push(`Confluencia de sobrecompra: RSI ${r.toFixed(1)} y Estocástico ${stochK.toFixed(0)}.`); }
+    if (r <= 30 && stochK <= 25) { score += 26; reasons.push(`Sobreventa: RSI ${r.toFixed(1)} y Estocástico ${stochK.toFixed(0)}.`); }
+    else if (r >= 70 && stochK >= 75) { score -= 26; reasons.push(`Sobrecompra: RSI ${r.toFixed(1)} y Estocástico ${stochK.toFixed(0)}.`); }
     else { reasons.push(`RSI ${r.toFixed(1)} | Estocástico ${stochK.toFixed(0)}.`); }
 
     const bbPct = ((last.close - bb.lower) / (bb.upper - bb.lower || 1e-9)) * 100;
-    if (bbPct <= 5) { score += 16; reasons.push('Precio en extremo inferior de Bollinger (rebote probable).'); }
-    else if (bbPct >= 95) { score -= 16; reasons.push('Precio en extremo superior de Bollinger (retroceso probable).'); }
+    if (bbPct <= 5) { score += 16; reasons.push('Extremo inferior de Bollinger (rebote probable).'); }
+    else if (bbPct >= 95) { score -= 16; reasons.push('Extremo superior de Bollinger (retroceso probable).'); }
 
     const body = Math.abs(last.close - last.open);
     const range = Math.max(last.high - last.low, 1e-9);
@@ -346,9 +373,9 @@ function evaluateCandles(candles) {
     const upperWick = last.high - Math.max(last.open, last.close);
 
     if (lowerWick > body * 1.5 && lowerWick / range > 0.4) {
-        score += 15; reasons.push('Rechazo comprador en la mecha inferior.');
+        score += 15; reasons.push('Rechazo comprador en mecha inferior.');
     } else if (upperWick > body * 1.5 && upperWick / range > 0.4) {
-        score -= 15; reasons.push('Rechazo vendedor en la mecha superior.');
+        score -= 15; reasons.push('Rechazo vendedor en mecha superior.');
     }
 
     if (last.close > last.open && prev.close < prev.open && last.close > prev.open) {
@@ -357,9 +384,11 @@ function evaluateCandles(candles) {
         score -= 15; reasons.push('Envolvente bajista.');
     }
 
+    const precCfg = getPrecisionConfig();
+    const thr = precCfg.threshold;
     let signal = 'ESPERAR';
-    if (score >= 38) signal = 'COMPRA';
-    else if (score <= -38) signal = 'VENTA';
+    if (score >= thr) signal = 'COMPRA';
+    else if (score <= -thr) signal = 'VENTA';
 
     return {
         signal,
@@ -379,7 +408,7 @@ function evaluateCandles(candles) {
     };
 }
 
-// --- AUTO-EVALUACIÓN DE ACIERTOS Y FALLOS (CORREGIDO) ---
+// --- AUTO-EVALUACIÓN DE SEÑALES (REFERENCIA = CIERRE VELA T vs CIERRE VELA T+1) ---
 function evaluatePendingTrades(pair, tf, candles) {
     const trades = loadTrades();
     let changed = false;
@@ -391,28 +420,33 @@ function evaluatePendingTrades(pair, tf, candles) {
 
         const idx = candles.findIndex(c => c.time === t.candleTime);
         if (idx !== -1 && idx < candles.length - 1) {
-            const evalCandle = candles[idx + 1];
-            const entry = t.entryPrice;
-            const exit = evalCandle.close;
-            const isWin = t.signal === 'COMPRA' ? exit > entry : exit < entry;
-            t.exitPrice = exit;
+            // Vela siguiente T+1 ya existe en el historial
+            const nextCandle = candles[idx + 1];
+            const refClose = t.refClosePrice ?? t.entryPrice;
+            const nextClose = nextCandle.close;
+            const isWin = t.signal === 'COMPRA' ? nextClose > refClose : nextClose < refClose;
+            t.exitPrice = nextClose;
+            t.evalTime = nextCandle.time;
             t.status = isWin ? 'ACIERTO' : 'FALLO';
             changed = true;
-        } else if (t.candleTime !== lastCandle.time && lastCandle.time > t.candleTime) {
-            const isWin = t.signal === 'COMPRA' ? lastCandle.close > t.entryPrice : lastCandle.close < t.entryPrice;
-            t.exitPrice = lastCandle.close;
+        } else if (lastCandle.time > t.candleTime) {
+            const refClose = t.refClosePrice ?? t.entryPrice;
+            const nextClose = lastCandle.close;
+            const isWin = t.signal === 'COMPRA' ? nextClose > refClose : nextClose < refClose;
+            t.exitPrice = nextClose;
+            t.evalTime = lastCandle.time;
             t.status = isWin ? 'ACIERTO' : 'FALLO';
             changed = true;
         }
     });
 
     if (changed) saveTrades(trades);
+    return changed;
 }
 
-function recordSignal(pair, tf, signal, entryPrice, candleTime, confidence, isClosed) {
+function recordSignal(pair, tf, signal, refClosePrice, candleTime, confidence, isClosed) {
     if (signal !== 'COMPRA' && signal !== 'VENTA') return;
     const trades = loadTrades();
-    // Evitar duplicar la misma señal para la misma vela
     if (trades.some(t => t.pair === pair && t.tf === tf && t.candleTime === candleTime)) return;
 
     trades.unshift({
@@ -420,8 +454,9 @@ function recordSignal(pair, tf, signal, entryPrice, candleTime, confidence, isCl
         pair,
         tf,
         signal,
-        entryPrice: parseFloat(entryPrice),
+        refClosePrice: parseFloat(refClosePrice),
         exitPrice: null,
+        evalTime: null,
         candleTime,
         confidence,
         isClosed: !!isClosed,
@@ -460,18 +495,52 @@ function renderPerformance() {
     histList.innerHTML = trades.slice(0, 15).map(t => {
         const badgeCls = t.status === 'ACIERTO' ? 'hb-win' : t.status === 'FALLO' ? 'hb-loss' : 'hb-pend';
         const badgeTxt = t.status === 'ACIERTO' ? '✓ ACIERTO' : t.status === 'FALLO' ? '✗ FALLO' : '⏳ PENDIENTE';
+        const ref = (t.refClosePrice ?? 0).toFixed(5);
         const exitTxt = t.exitPrice !== null ? ` → ${t.exitPrice.toFixed(5)}` : '';
         const tag = t.isClosed ? ' [CERRADO]' : '';
         return `
             <div class="hist-item">
                 <div class="hist-left">
                     <span class="hist-pair">${t.signal} • ${t.pair} (${t.tf})${tag}</span>
-                    <span class="hist-meta">${t.candleTime} | ${t.entryPrice.toFixed(5)}${exitTxt}</span>
+                    <span class="hist-meta">Vela T ${t.candleTime} | Ref ${ref}${exitTxt}</span>
                 </div>
                 <span class="hist-badge ${badgeCls}">${badgeTxt}</span>
             </div>
         `;
     }).join('');
+}
+
+// --- EVALUACIÓN AUTOMÁTICA EN SEGUNDO PLANO (SIN RECARGAR PÁGINA) ---
+async function backgroundEvaluatePending() {
+    const key = loadKey();
+    if (!key) return;
+    const trades = loadTrades();
+    const pendingItems = trades.filter(t => t.status === 'PENDIENTE').slice(0, 3);
+    if (pendingItems.length === 0) return;
+
+    const uniquePairs = [...new Map(pendingItems.map(p => [`${p.pair}|${p.tf}`, p])).values()];
+    let anyUpdated = false;
+
+    for (const item of uniquePairs) {
+        try {
+            const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(item.pair)}&interval=${encodeURIComponent(item.tf)}&outputsize=20&apikey=${encodeURIComponent(key)}&_ts=${Date.now()}`;
+            const data = await fetchWithTimeout(url, 9000);
+            if (Array.isArray(data.values) && data.values.length >= 2) {
+                const candles = [...data.values].reverse().map(v => ({
+                    time: v.datetime,
+                    open: parseFloat(v.open),
+                    high: parseFloat(v.high),
+                    low: parseFloat(v.low),
+                    close: parseFloat(v.close)
+                }));
+                if (evaluatePendingTrades(item.pair, item.tf, candles)) {
+                    anyUpdated = true;
+                }
+            }
+        } catch (e) {}
+    }
+
+    if (anyUpdated) renderPerformance();
 }
 
 // --- GRÁFICO ---
@@ -543,7 +612,7 @@ async function analyzeNow(keyOverride) {
     document.getElementById('heroPair').textContent = pair;
     document.getElementById('heroTf').textContent = tf;
 
-    const isClosed = checkMarketStatus();
+    const isClosed = checkMarketStatus(pair);
 
     if (!key) {
         setConnection('err', 'Falta tu API Key de Twelve Data.');
@@ -574,13 +643,11 @@ async function analyzeNow(keyOverride) {
             close: parseFloat(v.close)
         }));
 
-        // Evaluar primero las señales pendientes anteriores con las nuevas velas
         evaluatePendingTrades(pair, tf, candles);
-
         const res = evaluateCandles(candles);
 
-        // Registrar siempre la señal de COMPRAR / VENDER (incluso en fin de semana para que el contador funcione al probar)
-        recordSignal(pair, tf, res.signal, res.stats.price, res.stats.time, res.confidence, isClosed);
+        // Referencia = cierre de la vela actual (T) para comparar contra cierre de la vela siguiente (T+1)
+        recordSignal(pair, tf, res.signal, candles.at(-1).close, res.stats.time, res.confidence, isClosed);
         renderPerformance();
 
         const hero = document.getElementById('signalHero');
@@ -591,15 +658,15 @@ async function analyzeNow(keyOverride) {
             specColor = '#10b981';
             document.getElementById('heroAction').textContent = 'COMPRAR';
             document.getElementById('heroDetail').textContent = isClosed
-                ? `Última lectura alcista (Mercado real cerrado • solo OTC)`
-                : `Señal alcista en ${pair} (${tf}) • Próxima vela`;
+                ? `Ref cierre T ${res.stats.price} (Mercado cerrado • solo OTC)`
+                : `Ref cierre T ${res.stats.price} • Evaluará cierre T+1`;
         } else if (res.signal === 'VENTA') {
             hero.classList.add('state-sell');
             specColor = '#ef4444';
             document.getElementById('heroAction').textContent = 'VENDER';
             document.getElementById('heroDetail').textContent = isClosed
-                ? `Última lectura bajista (Mercado real cerrado • solo OTC)`
-                : `Señal bajista en ${pair} (${tf}) • Próxima vela`;
+                ? `Ref cierre T ${res.stats.price} (Mercado cerrado • solo OTC)`
+                : `Ref cierre T ${res.stats.price} • Evaluará cierre T+1`;
         } else {
             hero.classList.add('state-wait');
             specColor = '#f59e0b';
@@ -627,7 +694,7 @@ async function analyzeNow(keyOverride) {
 
         const nowStr = new Date().toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         document.getElementById('lastUpdate').textContent = `Actualizado ${nowStr}`;
-        setConnection('ok', `✅ Conectado a Twelve Data • Última vela: ${res.stats.time}`);
+        setConnection('ok', `✅ Conectado a Twelve Data • Vela T: ${res.stats.time}`);
     } catch (err) {
         specColor = '#ef4444';
         const msg = err.name === 'AbortError'
@@ -649,8 +716,12 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const savedPair = (() => { try { return localStorage.getItem(PREF_PAIR); } catch (e) { return null; } })();
     const savedTf = (() => { try { return localStorage.getItem(PREF_TF); } catch (e) { return null; } })();
+    const savedPrec = (() => { try { return localStorage.getItem(PREF_PREC); } catch (e) { return null; } })();
     if (savedPair) document.getElementById('pairSelect').value = savedPair;
     if (savedTf) document.getElementById('tfSelect').value = savedTf;
+    if (savedPrec && document.getElementById('precisionSelect')) {
+        document.getElementById('precisionSelect').value = savedPrec;
+    }
 
     document.getElementById('heroPair').textContent = document.getElementById('pairSelect').value;
     document.getElementById('heroTf').textContent = document.getElementById('tfSelect').value;
@@ -661,6 +732,9 @@ window.addEventListener('DOMContentLoaded', () => {
         document.getElementById('apiKeyInput').value = stored;
         analyzeNow(stored);
     }
+
+    // Evaluador automático en segundo plano cada 45s para actualizar aciertos/fallos sin recargar
+    evalTimer = setInterval(backgroundEvaluatePending, 45000);
 
     document.getElementById('btnConnect').addEventListener('click', () => {
         const k = document.getElementById('apiKeyInput').value.trim();
@@ -675,6 +749,15 @@ window.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btnAnalyze').addEventListener('click', () => analyzeNow());
 
+    const precSel = document.getElementById('precisionSelect');
+    if (precSel) {
+        precSel.addEventListener('change', (e) => {
+            try { localStorage.setItem(PREF_PREC, e.target.value); } catch (err) {}
+            if (loadKey()) analyzeNow();
+        });
+    }
+
+
     document.getElementById('btnResetStats').addEventListener('click', () => {
         saveTrades([]);
         renderPerformance();
@@ -682,6 +765,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('pairSelect').addEventListener('change', (e) => {
         try { localStorage.setItem(PREF_PAIR, e.target.value); } catch (err) {}
+        checkMarketStatus(e.target.value);
         if (loadKey()) analyzeNow();
     });
 
@@ -697,11 +781,11 @@ window.addEventListener('DOMContentLoaded', () => {
             clearInterval(autoTimer);
             autoTimer = null;
             btn.classList.remove('on');
-            btn.textContent = 'Auto cada 30s: OFF';
+            btn.textContent = 'Auto cada 20s: OFF';
         } else {
-            autoTimer = setInterval(() => { if (loadKey()) analyzeNow(); }, 30000);
+            autoTimer = setInterval(() => { if (loadKey()) analyzeNow(); }, 20000);
             btn.classList.add('on');
-            btn.textContent = 'Auto cada 30s: ON';
+            btn.textContent = 'Auto cada 20s: ON';
             if (loadKey()) analyzeNow();
         }
     });
@@ -711,9 +795,7 @@ window.addEventListener('DOMContentLoaded', () => {
         if (deferredInstallPrompt) {
             deferredInstallPrompt.prompt();
             const choice = await deferredInstallPrompt.userChoice;
-            if (choice.outcome === 'accepted') {
-                deferredInstallPrompt = null;
-            }
+            if (choice.outcome === 'accepted') deferredInstallPrompt = null;
         } else {
             tip.hidden = false;
         }

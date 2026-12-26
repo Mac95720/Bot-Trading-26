@@ -7,11 +7,11 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v6.1 PRO</title>
+    <title>FX Signal Pulse • v6.3 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=6.1">
+    <link rel="stylesheet" href="styles.css?v=6.3">
 </head>
 <body>
     <div class="app-shell">
@@ -22,7 +22,7 @@
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v6.1</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v6.3</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
@@ -74,34 +74,71 @@
             <canvas id="spectrum" width="600" height="40"></canvas>
         </main>
 
-        <!-- CONTROLES RÁPIDOS (JUSTO DEBAJO DE LA SEÑAL, SIN SCROLL) -->
+        <!-- CONTROLES RÁPIDOS (JUSTO DEBAJO DE LA SEÑAL) -->
         <section class="panel controls-panel">
             <div class="select-grid">
                 <div class="field">
-                    <label for="pairSelect">Divisa</label>
+                    <label for="pairSelect">Activo / Divisa / Cripto</label>
                     <select id="pairSelect">
-                        <option value="EUR/USD">EUR/USD</option>
-                        <option value="USD/AUD">USD/AUD</option>
-                        <option value="AUD/USD">AUD/USD</option>
-                        <option value="GBP/USD">GBP/USD</option>
-                        <option value="USD/JPY">USD/JPY</option>
-                        <option value="USD/CAD">USD/CAD</option>
-                        <option value="EUR/JPY">EUR/JPY</option>
-                        <option value="GBP/JPY">GBP/JPY</option>
-                        <option value="XAU/USD">XAU/USD (Oro)</option>
+                        <optgroup label="Forex">
+                            <option value="EUR/USD">EUR/USD</option>
+                            <option value="USD/AUD">USD/AUD</option>
+                            <option value="AUD/USD">AUD/USD</option>
+                            <option value="GBP/USD">GBP/USD</option>
+                            <option value="USD/JPY">USD/JPY</option>
+                            <option value="USD/CAD">USD/CAD</option>
+                            <option value="USD/CHF">USD/CHF</option>
+                            <option value="NZD/USD">NZD/USD</option>
+                            <option value="EUR/JPY">EUR/JPY</option>
+                            <option value="GBP/JPY">GBP/JPY</option>
+                            <option value="EUR/GBP">EUR/GBP</option>
+                            <option value="USD/CLP">USD/CLP</option>
+                            <option value="USD/MXN">USD/MXN</option>
+                        </optgroup>
+                        <optgroup label="Metales y Materias Primas">
+                            <option value="XAU/USD">XAU/USD (Oro)</option>
+                            <option value="XAG/USD">XAG/USD (Plata)</option>
+                            <option value="WTI/USD">WTI/USD (Petróleo WTI)</option>
+                        </optgroup>
+                        <optgroup label="Cripto">
+                            <option value="BTC/USD">BTC/USD (Bitcoin)</option>
+                            <option value="ETH/USD">ETH/USD (Ethereum)</option>
+                            <option value="SOL/USD">SOL/USD (Solana)</option>
+                            <option value="XRP/USD">XRP/USD (Ripple)</option>
+                        </optgroup>
+                        <optgroup label="Índices">
+                            <option value="SPX">SPX (S&P 500)</option>
+                            <option value="NDX">NDX (Nasdaq 100)</option>
+                        </optgroup>
                     </select>
                 </div>
                 <div class="field">
                     <label for="tfSelect">Temporalidad</label>
                     <select id="tfSelect">
                         <option value="1min">1 min</option>
+                        <option value="2min">2 min</option>
                         <option value="5min" selected>5 min</option>
+                        <option value="10min">10 min</option>
                         <option value="15min">15 min</option>
                         <option value="30min">30 min</option>
+                        <option value="45min">45 min</option>
                         <option value="1h">1 hora</option>
+                        <option value="2h">2 horas</option>
                         <option value="4h">4 horas</option>
+                        <option value="1day">1 día</option>
                     </select>
                 </div>
+            </div>
+
+            
+            <div class="field" style="margin-bottom: 10px;">
+                <label for="precisionSelect">Precisión / Sensibilidad del Análisis</label>
+                <select id="precisionSelect">
+                    <option value="rapido">Rápido / Simple (más señales, umbral 15 — mayor riesgo)</option>
+                    <option value="balanceado">Balanceado (umbral 26 — riesgo moderado)</option>
+                    <option value="pro" selected>Pro / Estricto (umbral 38 — más filtro)</option>
+                    <option value="quirurgico">Quirúrgico (umbral 52 — máxima exigencia)</option>
+                </select>
             </div>
 
             <button type="button" id="btnAnalyze" class="btn-primary">
@@ -110,20 +147,12 @@
             </button>
 
             <div class="sub-actions">
-                <button type="button" id="btnAuto" class="btn-ghost">Auto cada 30s: OFF</button>
+                <button type="button" id="btnAuto" class="btn-ghost">Auto cada 20s: OFF</button>
                 <span class="last-update" id="lastUpdate">Sin lecturas</span>
             </div>
         </section>
 
-        <!-- AVISO DE MERCADO CERRADO / SOLO OTC (MOVIDO DEBAJO DEL BOTÓN) -->
-        <section class="market-alert market-closed" id="marketAlert" hidden>
-            <div class="alert-title" id="marketAlertTitle">⛔ ACTIVO REAL CERRADO — SOLO OTC DEL BRÓKER</div>
-            <div class="alert-sub" id="marketAlertSub">
-                Forex interbancario cerrado. En este horario solo opera el <strong>OTC del bróker</strong> (no reflejado en Twelve Data).
-            </div>
-        </section>
-
-        <!-- ESTADÍSTICAS DE ACIERTOS Y FALLOS (MOVIDO DEBAJO DEL BOTÓN) -->
+        <!-- ESTADÍSTICAS DE ACIERTOS Y FALLOS (AUTO-EVALUACIÓN EN VIVO) -->
         <section class="panel stats-track-panel">
             <div class="panel-head">
                 <span>🎯 Rendimiento de Señales (Auto-Evaluación)</span>
@@ -150,7 +179,15 @@
                 <div class="winrate-fill" id="winrateBar" style="width: 0%;"></div>
             </div>
             <div class="perf-note" id="perfNote">
-                Se registra cada señal de <strong>COMPRAR</strong> o <strong>VENDER</strong> y se evalúa automáticamente al cerrar la siguiente vela.
+                Cada señal toma como referencia el <strong>cierre de la vela actual</strong> (vela <code>T</code>) y se evalúa sola contra el <strong>cierre de la siguiente vela</strong> (vela <code>T+1</code>).
+            </div>
+        </section>
+
+        <!-- AVISO DE MERCADO CERRADO / SOLO OTC (DEBAJO DEL CONTADOR, EN ROJO) -->
+        <section class="market-alert market-closed" id="marketAlert" hidden>
+            <div class="alert-title" id="marketAlertTitle">⛔ ACTIVO REAL CERRADO — SOLO OTC DEL BRÓKER</div>
+            <div class="alert-sub" id="marketAlertSub">
+                El mercado real de este activo está cerrado. En este horario solo opera el <strong>OTC del bróker</strong> (no reflejado en Twelve Data).
             </div>
         </section>
 
@@ -210,7 +247,7 @@
         <!-- HISTORIAL DE SEÑALES EVALUADAS -->
         <section class="panel history-panel">
             <div class="panel-head">
-                <span>Últimas señales evaluadas</span>
+                <span>Últimas señales evaluadas (T → T+1)</span>
                 <span class="hist-sub" id="histCount">0 registros</span>
             </div>
             <div class="hist-list" id="histList">
@@ -231,6 +268,6 @@
         </section>
     </div>
 
-    <script src="app.js?v=6.1"></script>
+    <script src="app.js?v=6.3"></script>
 </body>
 </html>

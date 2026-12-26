@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador Forex IA - Demo</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <h1>📊 Bot Analizador de Velas IA (Demo)</h1>
+
+    <div class="card">
+        <h2>🔑 API Keys y Modelo</h2>
+        <p class="subtitle">Guardadas únicamente en <code>localStorage</code> de este navegador.</p>
+
+        <div class="row">
+            <div>
+                <label for="tdKey">Twelve Data API Key:</label>
+                <input type="password" id="tdKey" placeholder="Tu clave de Twelve Data">
+            </div>
+            <div>
+                <label for="openaiKey">OpenAI API Key:</label>
+                <input type="password" id="openaiKey" placeholder="sk-...">
+            </div>
+            <div>
+                <label for="openaiModel">Modelo OpenAI:</label>
+                <input type="text" id="openaiModel" placeholder="gpt-4.1-mini">
+            </div>
+        </div>
+
+        <button class="btn-save" onclick="guardarConfig()">💾 Guardar configuración</button>
+        <div id="saveStatus" class="status"></div>
+    </div>
+
+    <div class="card">
+        <h2>⚡ Parámetros de Análisis</h2>
+        <div class="row">
+            <div>
+                <label for="parDivisa">Par de Divisas:</label>
+                <select id="parDivisa">
+                    <option value="USD/AUD">USD/AUD</option>
+                    <option value="EUR/USD">EUR/USD</option>
+                    <option value="GBP/USD">GBP/USD</option>
+                    <option value="USD/JPY">USD/JPY</option>
+                    <option value="AUD/USD">AUD/USD</option>
+                    <option value="USD/CAD">USD/CAD</option>
+                    <option value="EUR/JPY">EUR/JPY</option>
+                    <option value="XAU/USD">XAU/USD (Oro)</option>
+                </select>
+            </div>
+            <div>
+                <label for="temporalidad">Temporalidad:</label>
+                <select id="temporalidad">
+                    <option value="1min">1 Minuto (1m)</option>
+                    <option value="5min" selected>5 Minutos (5m)</option>
+                    <option value="15min">15 Minutos (15m)</option>
+                    <option value="30min">30 Minutos (30m)</option>
+                    <option value="1h">1 Hora (1h)</option>
+                    <option value="4h">4 Horas (4h)</option>
+                </select>
+            </div>
+            <div>
+                <label for="estrategia">Estrategia:</label>
+                <select id="estrategia">
+                    <option value="tendencia">Seguimiento de Tendencia (EMA + RSI)</option>
+                    <option value="reversion">Reversión a la Media / Rango</option>
+                    <option value="ruptura">Ruptura de Máximos/Mínimos (Breakout)</option>
+                    <option value="price_action">Acción del Precio (Mechas y Cierres)</option>
+                </select>
+            </div>
+        </div>
+
+        <label for="minRangePct">Filtro anti-ruido (rango mínimo última vela en % del precio, 0 = desactivado):</label>
+        <input type="number" id="minRangePct" value="0.02" step="0.01" min="0">
+
+        <button id="btnAnalizar" class="btn-analyze" onclick="analizarMercado()">🚀 Analizar Velas Ahora</button>
+    </div>
+
+    <div class="card">
+        <h2>🤖 Señal y Lectura</h2>
+        <div id="senalBadge" class="badge badge-hold">🟡 MANTENER / SIN ANALIZAR</div>
+        <div id="metricasBox" class="metrics">Indicadores locales: esperando datos...</div>
+        <div id="resultado">Configura tus claves, elige par, temporalidad y estrategia, luego presiona el botón.</div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

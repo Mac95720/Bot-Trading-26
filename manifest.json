@@ -1,11 +1,11 @@
 {
-  "name": "Forex Bot Pro v4",
-  "short_name": "ForexBot",
-  "description": "Analizador Forex con espectro en vivo, velas, alertas sonoras y Modo Demo.",
+  "name": "FX Signal Pulse v5",
+  "short_name": "FXPulse",
+  "description": "Analizador de velas Forex con Twelve Data y alertas sonoras automáticas.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#0b1120",
-  "theme_color": "#0f172a",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
   "orientation": "portrait",
   "icons": [
     {

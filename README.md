@@ -1,8 +1,9 @@
-# Forex Bot Pro v4 (Demo) — Android & PC
+# FX Signal Pulse v5
 
-Incluye:
-- **Analizador de espectro animado en tiempo real** conectado al `AnalyserNode` de Web Audio.
-- **Triple respaldo de API Key** (`localStorage` + `cookie` + `window.name`) con mensaje exacto de dónde se guardó.
-- **Modo Demo (Velas Simuladas)** para probar velas, espectro, señales y sonido sin depender de cuota de API.
-- **Botón `Analizar Vela en Formación`** + **`Auto (30s): ON/OFF`**.
-- **Audio desbloqueable** con botón `🔊 Activar Sonido / Test` y vibración en Android.
+App web progresiva (PWA) rehecha desde cero para Android y PC, conectada únicamente a **Twelve Data**.
+
+## Qué incluye
+- **Sin botón de audio y sin modo demo.** El audio y la vibración se desbloquean automáticamente al primer toque en la pantalla.
+- **Estado de conexión real:** botón **Conectar** que prueba la clave contra Twelve Data y muestra si quedó **Conectado** o el error exacto (con timeout de 12 s para que no se quede pegado).
+- **Espectro animado + gráfico de 28 velas con EMA 9 y EMA 21.**
+- **Botón `Analizar vela actual`** y opción **`Auto cada 30s`**.

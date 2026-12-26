@@ -1,9 +1,9 @@
-const CACHE_NAME = 'forex-bot-pro-v4';
-const ASSETS = ['./', './index.html', './styles.css', './app.js', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'fx-signal-pulse-v5';
+const ASSETS = ['./', './index.html', './styles.css?v=5', './app.js?v=5', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
+  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(ASSETS)).catch(() => {}));
 });
 
 self.addEventListener('activate', (e) => {
@@ -16,8 +16,6 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  if (e.request.url.includes('api.twelvedata.com')) return;
-  e.respondWith(
-    fetch(e.request).catch(() => caches.match(e.request))
-  );
+  if (e.request.url.includes('twelvedata.com')) return;
+  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
 });

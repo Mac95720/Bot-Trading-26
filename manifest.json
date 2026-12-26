@@ -1,7 +1,7 @@
 {
-  "name": "Forex Bot Pro - Asistente Demo",
+  "name": "Forex Bot Pro v3",
   "short_name": "ForexBot",
-  "description": "Analizador técnico profesional de velas Forex con Twelve Data y alertas sonoras.",
+  "description": "Analizador técnico profesional de velas Forex en vivo con alertas sonoras.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b1120",

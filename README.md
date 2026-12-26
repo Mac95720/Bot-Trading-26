@@ -1,16 +1,7 @@
-# Forex Bot Pro (Demo) — Instalable en Android y PC
+# Forex Bot Pro v3 (Demo) — Android & PC
 
-Aplicación web progresiva (PWA) **100% sin OpenAI** que usa únicamente tu API Key de **Twelve Data**.
-
-## Qué incluye
-- **Señal gigante de `COMPRA`, `VENTA` o `MANTENER`** ideal para ver en el celular mientras operas en el PC.
-- **Motor técnico profesional local:** EMA 9/21/50, RSI(14), MACD, Bandas de Bollinger, ATR(14) y patrones de velas.
-- **Indicador animado en vivo** + cuenta regresiva hasta la siguiente vela + modo automático (`Auto: ON/OFF`).
-- **Sonidos de alerta** distintos para compra, venta y mantener.
-- **Instalable en Android** como app (PWA) desde Chrome.
-
-## Cómo subirlo a GitHub Pages
-1. Descomprime este `.zip`.
-2. Sube los archivos `index.html`, `styles.css`, `app.js`, `manifest.json`, `sw.js`, `icon.svg` y `README.md` a la raíz de tu repositorio público en GitHub.
-3. Ve a **Settings → Pages**, selecciona la rama `main` y haz clic en **Save**.
-4. Abre el enlace en Chrome desde tu Android → toca los 3 puntos `⋮` → **Instalar app** (o **Agregar a pantalla principal**).
+Actualización v3 que soluciona los 4 puntos clave:
+1. **API Key persistente**: Se guarda automáticamente en `localStorage` + respaldo en cookie (365 días), con botón para ver/ocultar e indicador verde de `✅ Guardada`.
+2. **Gráfico de velas siempre visible**: Muestra las últimas 30 velas con EMA 9 (celeste), EMA 21 (ámbar), resalte en la **vela en formación** y un *spinner* mientras carga.
+3. **Botón `Analizar Vela en Formación`**: Dispara el análisis inmediato en el momento que quieras (antes de que cierre la vela) y también tienes `Auto (30s): ON/OFF`.
+4. **Sonido desbloqueado para Android**: Botón dedicado **`🔊 Activar Sonido`** + vibración háptica en el teléfono.

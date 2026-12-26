@@ -1,6 +1,6 @@
-# FX Signal Pulse v6 PRO
+# FX Signal Pulse v6.1 PRO
 
-Actualización profesional con:
-1. **Aviso automático de mercado cerrado / solo OTC**: detecta el cierre de Forex (viernes 22:00 UTC a domingo 22:00 UTC) y te avisa que en ese horario solo opera el **OTC del bróker**.
-2. **Auto-evaluación y estadística real de aciertos y fallos**: cada señal de `COMPRAR` o `VENDER` se guarda en `localStorage`, se evalúa al cierre de la siguiente vela y actualiza contadores de **Aciertos, Fallos, Pendientes, Porcentaje (%)** e historial.
-3. **Motor técnico institucional reforzado**: EMA 9/21/50 + **ADX(14)** + **RSI(14)** + **Estocástico(14,3)** + MACD + Bandas de Bollinger %B + patrones de velas, con filtro de confluencia más estricto.
+Cambios de esta versión:
+1. **Contador de señales corregido**: ahora registra automáticamente cada señal de `COMPRAR` o `VENDER` (incluso al probar con mercado cerrado, etiquetándola como `[CERRADO]`) y la evalúa cuando llega la siguiente vela.
+2. **Sin scroll para operar**: el aviso de mercado cerrado/OTC y el panel de aciertos/fallos se movieron **debajo** del botón `Analizar vela actual`.
+3. **Botón `Instalar App` al final**: usa el instalador nativo de Android (`beforeinstallprompt`) y muestra la guía rápida si el navegador no lo abre automáticamente.

@@ -1,7 +1,7 @@
 {
-  "name": "FX Signal Pulse v6 PRO",
+  "name": "FX Signal Pulse v6.1 PRO",
   "short_name": "FXPulse",
-  "description": "Analizador Forex profesional con detección de mercado cerrado/OTC y estadística de aciertos.",
+  "description": "Analizador Forex profesional con detección de mercado cerrado/OTC, estadística de aciertos e instalación Android.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#090d16",

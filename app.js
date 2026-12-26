@@ -7,15 +7,32 @@ let audioCtx = null;
 let analyser = null;
 let autoTimer = null;
 let clockTimer = null;
+let deferredInstallPrompt = null;
 let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js?v=6').then(r => r.update()).catch(() => {});
+        navigator.serviceWorker.register('sw.js?v=6.1').then(r => r.update()).catch(() => {});
     });
 }
+
+// --- CAPTURAR EVENTO DE INSTALACIÓN ANDROID (PWA) ---
+window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const st = document.getElementById('installStatus');
+    if (st) st.textContent = 'Lista para instalar en este dispositivo';
+});
+
+window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    const st = document.getElementById('installStatus');
+    const btn = document.getElementById('btnInstallApp');
+    if (st) st.textContent = 'App ya instalada';
+    if (btn) { btn.textContent = '✓ Instalada'; btn.disabled = true; }
+});
 
 // --- ALMACENAMIENTO ---
 function saveKey(val) {
@@ -50,10 +67,9 @@ function saveTrades(list) {
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 function checkMarketStatus() {
     const now = new Date();
-    const dayUTC = now.getUTCDay(); // 0=Dom, 5=Vie, 6=Sab
+    const dayUTC = now.getUTCDay();
     const hourUTC = now.getUTCHours();
 
-    // Forex spot cierra aprox. Viernes 22:00 UTC y reabre Domingo 22:00 UTC
     const isClosed =
         dayUTC === 6 ||
         (dayUTC === 5 && hourUTC >= 22) ||
@@ -135,7 +151,7 @@ function startSpectrum() {
     function frame() {
         const dpr = window.devicePixelRatio || 1;
         const w = Math.max(240, Math.floor(canvas.getBoundingClientRect().width || 480));
-        const h = 42;
+        const h = 40;
         if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
             canvas.width = w * dpr;
             canvas.height = h * dpr;
@@ -260,12 +276,11 @@ function stochastic(candles, period = 14) {
     const high = Math.max(...slice.map(c => c.high));
     const low = Math.min(...slice.map(c => c.low));
     const close = slice[slice.length - 1].close;
-    const k = ((close - low) / (high - low || 1e-9)) * 100;
-    return k;
+    return ((close - low) / (high - low || 1e-9)) * 100;
 }
 
 function adx(candles, period = 14) {
-    if (candles.length < period + 2) return 20;
+    if (candles.length < period + 2) return { value: 20, plusDI: 0, minusDI: 0 };
     let plusDM = 0, minusDM = 0, trSum = 0;
     for (let i = candles.length - period; i < candles.length; i++) {
         const cur = candles[i], prev = candles[i - 1];
@@ -342,7 +357,6 @@ function evaluateCandles(candles) {
         score -= 15; reasons.push('Envolvente bajista.');
     }
 
-    // Filtro profesional: exigir mayor confluencia para no entrar en ruido
     let signal = 'ESPERAR';
     if (score >= 38) signal = 'COMPRA';
     else if (score <= -38) signal = 'VENTA';
@@ -365,7 +379,7 @@ function evaluateCandles(candles) {
     };
 }
 
-// --- AUTO-EVALUACIÓN DE ACIERTOS Y FALLOS ---
+// --- AUTO-EVALUACIÓN DE ACIERTOS Y FALLOS (CORREGIDO) ---
 function evaluatePendingTrades(pair, tf, candles) {
     const trades = loadTrades();
     let changed = false;
@@ -375,7 +389,6 @@ function evaluatePendingTrades(pair, tf, candles) {
         if (t.status !== 'PENDIENTE') return;
         if (t.pair !== pair || t.tf !== tf) return;
 
-        // Buscar la vela posterior a la vela de señal
         const idx = candles.findIndex(c => c.time === t.candleTime);
         if (idx !== -1 && idx < candles.length - 1) {
             const evalCandle = candles[idx + 1];
@@ -386,7 +399,6 @@ function evaluatePendingTrades(pair, tf, candles) {
             t.status = isWin ? 'ACIERTO' : 'FALLO';
             changed = true;
         } else if (t.candleTime !== lastCandle.time && lastCandle.time > t.candleTime) {
-            // Si la vela ya pasó fuera de la ventana, comparar con el cierre actual
             const isWin = t.signal === 'COMPRA' ? lastCandle.close > t.entryPrice : lastCandle.close < t.entryPrice;
             t.exitPrice = lastCandle.close;
             t.status = isWin ? 'ACIERTO' : 'FALLO';
@@ -397,7 +409,7 @@ function evaluatePendingTrades(pair, tf, candles) {
     if (changed) saveTrades(trades);
 }
 
-function recordSignal(pair, tf, signal, entryPrice, candleTime, confidence) {
+function recordSignal(pair, tf, signal, entryPrice, candleTime, confidence, isClosed) {
     if (signal !== 'COMPRA' && signal !== 'VENTA') return;
     const trades = loadTrades();
     // Evitar duplicar la misma señal para la misma vela
@@ -412,6 +424,7 @@ function recordSignal(pair, tf, signal, entryPrice, candleTime, confidence) {
         exitPrice: null,
         candleTime,
         confidence,
+        isClosed: !!isClosed,
         status: 'PENDIENTE'
     });
     saveTrades(trades);
@@ -448,10 +461,11 @@ function renderPerformance() {
         const badgeCls = t.status === 'ACIERTO' ? 'hb-win' : t.status === 'FALLO' ? 'hb-loss' : 'hb-pend';
         const badgeTxt = t.status === 'ACIERTO' ? '✓ ACIERTO' : t.status === 'FALLO' ? '✗ FALLO' : '⏳ PENDIENTE';
         const exitTxt = t.exitPrice !== null ? ` → ${t.exitPrice.toFixed(5)}` : '';
+        const tag = t.isClosed ? ' [CERRADO]' : '';
         return `
             <div class="hist-item">
                 <div class="hist-left">
-                    <span class="hist-pair">${t.signal} • ${t.pair} (${t.tf})</span>
+                    <span class="hist-pair">${t.signal} • ${t.pair} (${t.tf})${tag}</span>
                     <span class="hist-meta">${t.candleTime} | ${t.entryPrice.toFixed(5)}${exitTxt}</span>
                 </div>
                 <span class="hist-badge ${badgeCls}">${badgeTxt}</span>
@@ -565,10 +579,8 @@ async function analyzeNow(keyOverride) {
 
         const res = evaluateCandles(candles);
 
-        // Registrar señal si hay mercado abierto (o igualmente para tracking si el usuario pulsa)
-        if (!isClosed) {
-            recordSignal(pair, tf, res.signal, res.stats.price, res.stats.time, res.confidence);
-        }
+        // Registrar siempre la señal de COMPRAR / VENDER (incluso en fin de semana para que el contador funcione al probar)
+        recordSignal(pair, tf, res.signal, res.stats.price, res.stats.time, res.confidence, isClosed);
         renderPerformance();
 
         const hero = document.getElementById('signalHero');
@@ -691,6 +703,19 @@ window.addEventListener('DOMContentLoaded', () => {
             btn.classList.add('on');
             btn.textContent = 'Auto cada 30s: ON';
             if (loadKey()) analyzeNow();
+        }
+    });
+
+    document.getElementById('btnInstallApp').addEventListener('click', async () => {
+        const tip = document.getElementById('installTip');
+        if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice.outcome === 'accepted') {
+                deferredInstallPrompt = null;
+            }
+        } else {
+            tip.hidden = false;
         }
     });
 });

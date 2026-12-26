@@ -7,35 +7,27 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v6 PRO</title>
+    <title>FX Signal Pulse • v6.1 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=6">
+    <link rel="stylesheet" href="styles.css?v=6.1">
 </head>
 <body>
     <div class="app-shell">
-        <!-- BARRA SUPERIOR -->
+        <!-- BARRA SUPERIOR COMPACTA -->
         <header class="topbar">
             <div class="brand">
                 <div class="pulse-ring" id="statusRing">
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v6 PRO</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v6.1</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
             <div class="timer-pill" id="candleTimer">--:--</div>
         </header>
-
-        <!-- AVISO DE MERCADO CERRADO / SOLO OTC -->
-        <section class="market-alert market-closed" id="marketAlert" hidden>
-            <div class="alert-title" id="marketAlertTitle">⛔ MERCADO REAL CERRADO</div>
-            <div class="alert-sub" id="marketAlertSub">
-                Forex interbancario cerrado. En este horario solo opera el mercado <strong>OTC del bróker</strong> (no reflejado en Twelve Data).
-            </div>
-        </section>
 
         <!-- PANEL DE CONEXIÓN / API KEY -->
         <section class="panel api-panel" id="apiPanel">
@@ -52,11 +44,11 @@
                 <button type="button" id="btnConnect" class="btn-connect">Conectar</button>
             </div>
             <div class="conn-banner" id="connBanner">
-                Ingresa tu clave de Twelve Data y toca <strong>Conectar</strong>. Se guardará en tu teléfono.
+                Ingresa tu clave de Twelve Data y toca <strong>Conectar</strong>.
             </div>
         </section>
 
-        <!-- PANTALLA PRINCIPAL DE SEÑAL -->
+        <!-- PANTALLA PRINCIPAL DE SEÑAL (SIEMPRE VISIBLE SIN SCROLL) -->
         <main class="signal-hero state-idle" id="signalHero">
             <div class="hero-meta">
                 <span id="heroPair">EUR/USD</span>
@@ -79,41 +71,10 @@
                 </div>
             </div>
 
-            <canvas id="spectrum" width="600" height="42"></canvas>
+            <canvas id="spectrum" width="600" height="40"></canvas>
         </main>
 
-        <!-- ESTADÍSTICAS DE ACIERTOS Y FALLOS (BACKTEST EN VIVO) -->
-        <section class="panel stats-track-panel">
-            <div class="panel-head">
-                <span>🎯 Rendimiento de Señales (Auto-Evaluación)</span>
-                <button type="button" id="btnResetStats" class="btn-mini-reset">Reiniciar</button>
-            </div>
-            <div class="perf-grid">
-                <div class="perf-tile win">
-                    <span class="pf-label">Aciertos</span>
-                    <span class="pf-val" id="pfWins">0</span>
-                    <span class="pf-pct" id="pfWinPct">0.0%</span>
-                </div>
-                <div class="perf-tile loss">
-                    <span class="pf-label">Fallos</span>
-                    <span class="pf-val" id="pfLosses">0</span>
-                    <span class="pf-pct" id="pfLossPct">0.0%</span>
-                </div>
-                <div class="perf-tile pend">
-                    <span class="pf-label">Pendientes</span>
-                    <span class="pf-val" id="pfPending">0</span>
-                    <span class="pf-pct" id="pfTotal">Total: 0</span>
-                </div>
-            </div>
-            <div class="winrate-track">
-                <div class="winrate-fill" id="winrateBar" style="width: 0%;"></div>
-            </div>
-            <div class="perf-note" id="perfNote">
-                Cada señal de <strong>COMPRAR</strong> o <strong>VENDER</strong> se evalúa automáticamente cuando abre la siguiente vela y cierra su resultado.
-            </div>
-        </section>
-
-        <!-- CONTROLES RÁPIDOS -->
+        <!-- CONTROLES RÁPIDOS (JUSTO DEBAJO DE LA SEÑAL, SIN SCROLL) -->
         <section class="panel controls-panel">
             <div class="select-grid">
                 <div class="field">
@@ -151,6 +112,45 @@
             <div class="sub-actions">
                 <button type="button" id="btnAuto" class="btn-ghost">Auto cada 30s: OFF</button>
                 <span class="last-update" id="lastUpdate">Sin lecturas</span>
+            </div>
+        </section>
+
+        <!-- AVISO DE MERCADO CERRADO / SOLO OTC (MOVIDO DEBAJO DEL BOTÓN) -->
+        <section class="market-alert market-closed" id="marketAlert" hidden>
+            <div class="alert-title" id="marketAlertTitle">⛔ ACTIVO REAL CERRADO — SOLO OTC DEL BRÓKER</div>
+            <div class="alert-sub" id="marketAlertSub">
+                Forex interbancario cerrado. En este horario solo opera el <strong>OTC del bróker</strong> (no reflejado en Twelve Data).
+            </div>
+        </section>
+
+        <!-- ESTADÍSTICAS DE ACIERTOS Y FALLOS (MOVIDO DEBAJO DEL BOTÓN) -->
+        <section class="panel stats-track-panel">
+            <div class="panel-head">
+                <span>🎯 Rendimiento de Señales (Auto-Evaluación)</span>
+                <button type="button" id="btnResetStats" class="btn-mini-reset">Reiniciar</button>
+            </div>
+            <div class="perf-grid">
+                <div class="perf-tile win">
+                    <span class="pf-label">Aciertos</span>
+                    <span class="pf-val" id="pfWins">0</span>
+                    <span class="pf-pct" id="pfWinPct">0.0%</span>
+                </div>
+                <div class="perf-tile loss">
+                    <span class="pf-label">Fallos</span>
+                    <span class="pf-val" id="pfLosses">0</span>
+                    <span class="pf-pct" id="pfLossPct">0.0%</span>
+                </div>
+                <div class="perf-tile pend">
+                    <span class="pf-label">Pendientes</span>
+                    <span class="pf-val" id="pfPending">0</span>
+                    <span class="pf-pct" id="pfTotal">Total: 0</span>
+                </div>
+            </div>
+            <div class="winrate-track">
+                <div class="winrate-fill" id="winrateBar" style="width: 0%;"></div>
+            </div>
+            <div class="perf-note" id="perfNote">
+                Se registra cada señal de <strong>COMPRAR</strong> o <strong>VENDER</strong> y se evalúa automáticamente al cerrar la siguiente vela.
             </div>
         </section>
 
@@ -217,8 +217,20 @@
                 <div class="hist-empty">Aún no hay operaciones registradas.</div>
             </div>
         </section>
+
+        <!-- INSTALAR APP EN ANDROID (AL FINAL) -->
+        <section class="panel install-panel" id="installPanel">
+            <div class="install-head">
+                <span class="install-title">📲 Instalar en tu Android</span>
+                <span class="install-sub" id="installStatus">Úsala como app en pantalla completa</span>
+            </div>
+            <button type="button" id="btnInstallApp" class="btn-install">Instalar App</button>
+            <div class="install-tip" id="installTip" hidden>
+                Si no aparece el cuadro automático, toca el menú <strong>⋮</strong> de Chrome (arriba a la derecha) y elige <strong>Instalar app</strong> o <strong>Agregar a pantalla principal</strong>.
+            </div>
+        </section>
     </div>
 
-    <script src="app.js?v=6"></script>
+    <script src="app.js?v=6.1"></script>
 </body>
 </html>

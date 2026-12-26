@@ -1,174 +1,381 @@
-const ESTRATEGIAS_DESC = {
-    tendencia: "Prioriza operar a favor de EMA7 vs EMA20 y RSI(14). Si las EMAs se cruzan sin momentum, responde MANTENER.",
-    reversion: "Busca agotamiento en extremos de RSI(14) (<30 o >70) y rechazos cerca de máximos/mínimos recientes de 20 velas.",
-    ruptura: "Solo sugiere COMPRAR o VENDER si el cierre reciente supera o pierde el rango de las últimas 10-20 velas con cuerpo sólido.",
-    price_action: "Evalúa proporción cuerpo/mechas, velas envolventes y cierres consecutivos en las últimas 3 velas."
-};
+let autoTimer = null;
+let countdownTimer = null;
+let lastCandleTime = null;
+let audioCtx = null;
 
-window.onload = () => {
+// Registrar Service Worker para instalar como App (PWA) en Android
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+    });
+}
+
+window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('tdKey').value = localStorage.getItem('td_api_key') || '';
-    document.getElementById('openaiKey').value = localStorage.getItem('openai_api_key') || '';
-    document.getElementById('openaiModel').value = localStorage.getItem('openai_model') || 'gpt-4.1-mini';
-};
+    document.getElementById('parDivisa').value = localStorage.getItem('fx_pair') || 'USD/AUD';
+    document.getElementById('temporalidad').value = localStorage.getItem('fx_tf') || '5min';
+    document.getElementById('estrategia').value = localStorage.getItem('fx_strat') || 'institucional';
+    document.getElementById('soundEnabled').checked = localStorage.getItem('fx_sound') !== 'false';
+    actualizarBadgePar();
+    iniciarRelojVela();
+});
 
-function guardarConfig() {
-    localStorage.setItem('td_api_key', document.getElementById('tdKey').value.trim());
-    localStorage.setItem('openai_api_key', document.getElementById('openaiKey').value.trim());
-    localStorage.setItem('openai_model', document.getElementById('openaiModel').value.trim() || 'gpt-4.1-mini');
+function guardarKey() {
+    const k = document.getElementById('tdKey').value.trim();
+    localStorage.setItem('td_api_key', k);
     const st = document.getElementById('saveStatus');
-    st.textContent = "✅ Configuración guardada en este navegador.";
-    setTimeout(() => (st.textContent = ""), 3000);
+    st.textContent = k ? '✅ API Key guardada en este dispositivo.' : '⚠️ Ingresa una API Key válida.';
+    setTimeout(() => (st.textContent = ''), 3000);
 }
 
-function calcularEMA(valores, periodo) {
-    const k = 2 / (periodo + 1);
-    let ema = valores[0];
-    for (let i = 1; i < valores.length; i++) {
-        ema = valores[i] * k + ema * (1 - k);
-    }
-    return ema;
+function guardarPreferencias() {
+    localStorage.setItem('fx_pair', document.getElementById('parDivisa').value);
+    localStorage.setItem('fx_tf', document.getElementById('temporalidad').value);
+    localStorage.setItem('fx_strat', document.getElementById('estrategia').value);
+    localStorage.setItem('fx_sound', document.getElementById('soundEnabled').checked ? 'true' : 'false');
+    iniciarRelojVela();
 }
 
-function calcularRSI(closes, periodo = 14) {
-    if (closes.length <= periodo) return null;
-    let gains = 0, losses = 0;
-    for (let i = 1; i <= periodo; i++) {
-        const diff = closes[i] - closes[i - 1];
-        if (diff >= 0) gains += diff; else losses -= diff;
-    }
-    let avgGain = gains / periodo;
-    let avgLoss = losses / periodo;
-    for (let i = periodo + 1; i < closes.length; i++) {
-        const diff = closes[i] - closes[i - 1];
-        const g = diff > 0 ? diff : 0;
-        const l = diff < 0 ? -diff : 0;
-        avgGain = (avgGain * (periodo - 1) + g) / periodo;
-        avgLoss = (avgLoss * (periodo - 1) + l) / periodo;
-    }
-    if (avgLoss === 0) return 100;
-    const rs = avgGain / avgLoss;
-    return 100 - (100 / (1 + rs));
+function actualizarBadgePar() {
+    const pair = document.getElementById('parDivisa').value;
+    const tf = document.getElementById('temporalidad').value;
+    document.getElementById('activePairBadge').textContent = `${pair} • ${tf}`;
 }
 
-function setBadge(senal) {
-    const badge = document.getElementById('senalBadge');
-    badge.className = 'badge';
-    if (senal === 'COMPRAR') {
-        badge.classList.add('badge-buy');
-        badge.textContent = '🟢 COMPRAR (Demo)';
-    } else if (senal === 'VENDER') {
-        badge.classList.add('badge-sell');
-        badge.textContent = '🔴 VENDER (Demo)';
+function setLiveState(mode, text) {
+    const dot = document.getElementById('liveDot');
+    const lbl = document.getElementById('liveText');
+    dot.className = 'dot';
+    if (mode === 'active') dot.classList.add('active');
+    if (mode === 'working') dot.classList.add('working');
+    lbl.textContent = text;
+}
+
+// --- AUDIO CON WEB AUDIO API (Sin archivos mp3 externos) ---
+function playTone(freqs, duration = 0.14, type = 'sine') {
+    if (!document.getElementById('soundEnabled').checked) return;
+    try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        let start = audioCtx.currentTime;
+        freqs.forEach(f => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(f, start);
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + duration + 0.02);
+            start += duration * 0.9;
+        });
+    } catch (e) {}
+}
+
+function sonidoCompra() { playTone([523.25, 659.25, 783.99], 0.13, 'triangle'); }
+function sonidoVenta() { playTone([440, 349.23, 293.66], 0.15, 'sawtooth'); }
+function sonidoMantener() { playTone([392], 0.1, 'sine'); }
+function probarSonido() { sonidoCompra(); }
+
+// --- CUENTA REGRESIVA HASTA EL CIERRE DE LA VELA ---
+function intervalToSeconds(tf) {
+    const map = { '1min': 60, '5min': 300, '15min': 900, '30min': 1800, '1h': 3600, '4h': 14400 };
+    return map[tf] || 300;
+}
+
+function iniciarRelojVela() {
+    if (countdownTimer) clearInterval(countdownTimer);
+    const update = () => {
+        const tf = document.getElementById('temporalidad').value;
+        const sec = intervalToSeconds(tf);
+        const now = Math.floor(Date.now() / 1000);
+        const rem = sec - (now % sec);
+        const m = String(Math.floor(rem / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        document.getElementById('countdownTimer').textContent = `Próxima vela: ${m}:${s}`;
+    };
+    update();
+    countdownTimer = setInterval(update, 1000);
+}
+
+// --- MODO AUTOMÁTICO (Escanea cada 30 segundos) ---
+function toggleAutoScan() {
+    const btn = document.getElementById('btnAuto');
+    if (autoTimer) {
+        clearInterval(autoTimer);
+        autoTimer = null;
+        btn.classList.remove('auto-on');
+        btn.textContent = '🔄 Auto: OFF';
+        setLiveState('', 'EN ESPERA');
     } else {
-        badge.classList.add('badge-hold');
-        badge.textContent = '🟡 MANTENER / ESPERAR';
+        btn.classList.add('auto-on');
+        btn.textContent = '🔄 Auto: ON';
+        setLiveState('active', 'VIGILANDO');
+        ejecutarAnalisis();
+        autoTimer = setInterval(ejecutarAnalisis, 30000);
     }
 }
 
-async function analizarMercado() {
+// --- INDICADORES TÉCNICOS PROFESIONALES ---
+function calcEMA(arr, period) {
+    const k = 2 / (period + 1);
+    let ema = arr[0];
+    const out = [ema];
+    for (let i = 1; i < arr.length; i++) {
+        ema = arr[i] * k + ema * (1 - k);
+        out.push(ema);
+    }
+    return out;
+}
+
+function calcRSI(closes, period = 14) {
+    if (closes.length <= period) return 50;
+    let gains = 0, losses = 0;
+    for (let i = 1; i <= period; i++) {
+        const d = closes[i] - closes[i - 1];
+        if (d >= 0) gains += d; else losses -= d;
+    }
+    let avgG = gains / period;
+    let avgL = losses / period;
+    for (let i = period + 1; i < closes.length; i++) {
+        const d = closes[i] - closes[i - 1];
+        avgG = (avgG * (period - 1) + (d > 0 ? d : 0)) / period;
+        avgL = (avgL * (period - 1) + (d < 0 ? -d : 0)) / period;
+    }
+    if (avgL === 0) return 100;
+    return 100 - 100 / (1 + avgG / avgL);
+}
+
+function calcMACD(closes) {
+    const e12 = calcEMA(closes, 12);
+    const e26 = calcEMA(closes, 26);
+    const macdLine = e12.map((v, i) => v - e26[i]);
+    const sigLine = calcEMA(macdLine, 9);
+    const last = closes.length - 1;
+    return {
+        macd: macdLine[last],
+        signal: sigLine[last],
+        hist: macdLine[last] - sigLine[last],
+        prevHist: macdLine[last - 1] - sigLine[last - 1]
+    };
+}
+
+function calcBollinger(closes, period = 20, mult = 2) {
+    const slice = closes.slice(-period);
+    const mean = slice.reduce((a, b) => a + b, 0) / slice.length;
+    const variance = slice.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / slice.length;
+    const std = Math.sqrt(variance);
+    return { upper: mean + mult * std, mid: mean, lower: mean - mult * std };
+}
+
+function calcATR(candles, period = 14) {
+    const trs = [];
+    for (let i = 1; i < candles.length; i++) {
+        const h = candles[i].high, l = candles[i].low, pc = candles[i - 1].close;
+        trs.push(Math.max(h - l, Math.abs(h - pc), Math.abs(l - pc)));
+    }
+    const slice = trs.slice(-period);
+    return slice.reduce((a, b) => a + b, 0) / slice.length;
+}
+
+// --- MOTOR DE ESTRATEGIAS ---
+function evaluarEstrategia(candles, estrategia) {
+    const closes = candles.map(c => c.close);
+    const last = candles[candles.length - 1];
+    const prev = candles[candles.length - 2];
+
+    const ema9 = calcEMA(closes, 9).at(-1);
+    const ema21 = calcEMA(closes, 21).at(-1);
+    const ema50 = calcEMA(closes, 50).at(-1);
+    const rsi = calcRSI(closes, 14);
+    const macd = calcMACD(closes);
+    const bb = calcBollinger(closes, 20, 2);
+    const atr = calcATR(candles, 14);
+
+    let score = 0; // Positivo = Compra, Negativo = Venta
+    const razones = [];
+
+    const tendenciaAlcista = ema9 > ema21 && ema21 > ema50;
+    const tendenciaBajista = ema9 < ema21 && ema21 < ema50;
+
+    if (estrategia === 'institucional' || estrategia === 'tendencia') {
+        if (tendenciaAlcista) { score += 35; razones.push('▲ Tendencia alcista alineada (EMA 9 > 21 > 50).'); }
+        else if (tendenciaBajista) { score -= 35; razones.push('▼ Tendencia bajista alineada (EMA 9 < 21 < 50).'); }
+        else { razones.push('• EMAs cruzadas/mixtas (mercado en consolidación).'); }
+
+        if (macd.hist > 0 && macd.hist > macd.prevHist) { score += 20; razones.push('▲ Momentum MACD alcista acelerando.'); }
+        else if (macd.hist < 0 && macd.hist < macd.prevHist) { score -= 20; razones.push('▼ Momentum MACD bajista acelerando.'); }
+    }
+
+    if (estrategia === 'institucional' || estrategia === 'reversion') {
+        if (rsi <= 32) { score += 25; razones.push(`▲ RSI en sobreventa (${rsi.toFixed(1)}): posible rebote.`); }
+        else if (rsi >= 68) { score -= 25; razones.push(`▼ RSI en sobrecompra (${rsi.toFixed(1)}): posible corrección.`); }
+        else { razones.push(`• RSI neutral (${rsi.toFixed(1)}).`); }
+
+        if (last.close <= bb.lower) { score += 20; razones.push('▲ Precio tocando/rompiendo Banda Inferior de Bollinger.'); }
+        else if (last.close >= bb.upper) { score -= 20; razones.push('▼ Precio tocando/rompiendo Banda Superior de Bollinger.'); }
+    }
+
+    if (estrategia === 'institucional' || estrategia === 'price_action') {
+        const cuerpo = Math.abs(last.close - last.open);
+        const rango = Math.max(last.high - last.low, 1e-9);
+        const mechaInf = Math.min(last.open, last.close) - last.low;
+        const mechaSup = last.high - Math.max(last.open, last.close);
+
+        if (mechaInf > cuerpo * 1.8 && mechaInf / rango > 0.45) {
+            score += 20; razones.push('▲ Vela de rechazo alcista (mecha inferior larga).');
+        } else if (mechaSup > cuerpo * 1.8 && mechaSup / rango > 0.45) {
+            score -= 20; razones.push('▼ Vela de rechazo bajista (mecha superior larga).');
+        }
+
+        const envolventeAlcista = last.close > last.open && prev.close < prev.open && last.close > prev.open && last.open < prev.close;
+        const envolventeBajista = last.close < last.open && prev.close > prev.open && last.close < prev.open && last.open > prev.close;
+        if (envolventeAlcista) { score += 20; razones.push('▲ Patrón envolvente alcista en la última vela.'); }
+        if (envolventeBajista) { score -= 20; razones.push('▼ Patrón envolvente bajista en la última vela.'); }
+    }
+
+    // Decisión final
+    const absScore = Math.min(100, Math.abs(score));
+    let decision = 'MANTENER';
+    if (score >= 35) decision = 'COMPRA';
+    else if (score <= -35) decision = 'VENTA';
+
+    return {
+        decision,
+        score,
+        absScore,
+        razones,
+        indicators: { ema9, ema21, ema50, rsi, macd, bb, atr, price: last.close, tendenciaAlcista, tendenciaBajista }
+    };
+}
+
+// --- GRÁFICO CANVAS DE VELAS ---
+function dibujarVelas(candles) {
+    const canvas = document.getElementById('candleChart');
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const view = candles.slice(-30);
+    const maxP = Math.max(...view.map(c => c.high));
+    const minP = Math.min(...view.map(c => c.low));
+    const pad = (maxP - minP) * 0.1 || 0.0001;
+    const top = maxP + pad, bot = minP - pad;
+    const y = p => h - ((p - bot) / (top - bot)) * (h - 20) - 10;
+
+    const step = (w - 20) / view.length;
+    const bodyW = Math.max(4, step * 0.58);
+
+    view.forEach((c, i) => {
+        const x = 10 + i * step + step / 2;
+        const bull = c.close >= c.open;
+        ctx.strokeStyle = bull ? '#10b981' : '#ef4444';
+        ctx.fillStyle = bull ? '#10b981' : '#ef4444';
+
+        // Mecha
+        ctx.beginPath();
+        ctx.moveTo(x, y(c.high));
+        ctx.lineTo(x, y(c.low));
+        ctx.stroke();
+
+        // Cuerpo
+        const yO = y(c.open), yC = y(c.close);
+        const rectH = Math.max(2, Math.abs(yC - yO));
+        ctx.fillRect(x - bodyW / 2, Math.min(yO, yC), bodyW, rectH);
+    });
+}
+
+// --- EJECUTAR ANÁLISIS ---
+async function ejecutarAnalisis() {
     const tdKey = localStorage.getItem('td_api_key');
-    const openaiKey = localStorage.getItem('openai_api_key');
-    const model = localStorage.getItem('openai_model') || 'gpt-4.1-mini';
-    const symbol = document.getElementById('parDivisa').value;
-    const interval = document.getElementById('temporalidad').value;
+    const pair = document.getElementById('parDivisa').value;
+    const tf = document.getElementById('temporalidad').value;
     const estrategia = document.getElementById('estrategia').value;
-    const minRangePct = parseFloat(document.getElementById('minRangePct').value) || 0;
 
-    const resBox = document.getElementById('resultado');
-    const metricsBox = document.getElementById('metricasBox');
-    const btn = document.getElementById('btnAnalizar');
-
-    if (!tdKey || !openaiKey) {
-        resBox.textContent = "⚠️ Guarda primero tus API Keys de Twelve Data y OpenAI.";
+    if (!tdKey) {
+        document.getElementById('signalSub').textContent = 'Pega y guarda tu API Key de Twelve Data abajo.';
+        sonidoMantener();
         return;
     }
 
+    const btn = document.getElementById('btnAnalizar');
     btn.disabled = true;
-    btn.textContent = "⏳ Descargando velas y calculando...";
+    btn.textContent = '⏳ Analizando...';
+    setLiveState('working', 'ANALIZANDO');
 
     try {
-        const tdUrl = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(symbol)}&interval=${interval}&outputsize=30&apikey=${encodeURIComponent(tdKey)}`;
-        const tdRes = await fetch(tdUrl);
-        const tdData = await tdRes.json();
+        const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=${tf}&outputsize=65&apikey=${encodeURIComponent(tdKey)}`;
+        const res = await fetch(url);
+        const data = await res.json();
 
-        if (tdData.status === "error" || !Array.isArray(tdData.values) || tdData.values.length < 16) {
-            throw new Error("Twelve Data: " + (tdData.message || "Velas insuficientes."));
+        if (data.status === 'error' || !Array.isArray(data.values) || data.values.length < 30) {
+            throw new Error(data.message || 'No se recibieron suficientes velas.');
         }
 
-        const velasCron = [...tdData.values].reverse();
-        const closes = velasCron.map(v => parseFloat(v.close));
-        const highs = velasCron.map(v => parseFloat(v.high));
-        const lows = velasCron.map(v => parseFloat(v.low));
+        const candles = [...data.values].reverse().map(v => ({
+            time: v.datetime,
+            open: parseFloat(v.open),
+            high: parseFloat(v.high),
+            low: parseFloat(v.low),
+            close: parseFloat(v.close)
+        }));
 
-        const ema7 = calcularEMA(closes.slice(-14), 7);
-        const ema20 = calcularEMA(closes, 20);
-        const rsi14 = calcularRSI(closes, 14);
+        const evalRes = evaluarEstrategia(candles, estrategia);
+        const { decision, absScore, razones, indicators } = evalRes;
 
-        const ultima = velasCron[velasCron.length - 1];
-        const rangoUltima = parseFloat(ultima.high) - parseFloat(ultima.low);
-        const rangoPct = (rangoUltima / parseFloat(ultima.close)) * 100;
-        const maxPrev20 = Math.max(...highs.slice(-21, -1));
-        const minPrev20 = Math.min(...lows.slice(-21, -1));
-
-        metricsBox.textContent =
-            `EMA7: ${ema7.toFixed(5)} | EMA20: ${ema20.toFixed(5)} | RSI(14): ${rsi14 ? rsi14.toFixed(1) : 'N/A'} | Rango última vela: ${rangoPct.toFixed(3)}% | Max/Min 20: ${maxPrev20.toFixed(5)} / ${minPrev20.toFixed(5)}`;
-
-        if (minRangePct > 0 && rangoPct < minRangePct) {
-            setBadge('MANTENER');
-            resBox.textContent = `SEÑAL: MANTENER | CONFIANZA: ALTA (filtro)
-La última vela tuvo un rango de ${rangoPct.toFixed(3)}%, por debajo de tu mínimo de ${minRangePct}%. Evita operar en zona estrecha.`;
-            return;
+        // Actualizar tarjeta gigante de Compra / Venta
+        const box = document.getElementById('bigSignal');
+        box.className = 'big-signal';
+        if (decision === 'COMPRA') {
+            box.classList.add('signal-buy');
+            document.getElementById('signalIcon').textContent = '🟢';
+            document.getElementById('signalLabel').textContent = 'COMPRA (BUY)';
+            document.getElementById('signalSub').textContent = `Alta confluencia alcista en ${pair} (${tf})`;
+            sonidoCompra();
+        } else if (decision === 'VENTA') {
+            box.classList.add('signal-sell');
+            document.getElementById('signalIcon').textContent = '🔴';
+            document.getElementById('signalLabel').textContent = 'VENTA (SELL)';
+            document.getElementById('signalSub').textContent = `Alta confluencia bajista en ${pair} (${tf})`;
+            sonidoVenta();
+        } else {
+            box.classList.add('signal-hold');
+            document.getElementById('signalIcon').textContent = '🟡';
+            document.getElementById('signalLabel').textContent = 'MANTENER / ESPERAR';
+            document.getElementById('signalSub').textContent = `Sin ventaja clara todavía en ${pair} (${tf})`;
+            sonidoMantener();
         }
 
-        const velasTexto = tdData.values.slice(0, 15).map((v, i) =>
-            `${i === 0 ? '[ÚLTIMA]' : '[V-' + i + ']'} ${v.datetime} | O:${v.open} H:${v.high} L:${v.low} C:${v.close}`
-        ).join('
+        document.getElementById('scoreText').textContent = `${absScore} / 100`;
+        document.getElementById('scoreBar').style.width = `${absScore}%`;
+
+        // Métricas
+        document.getElementById('mTrend').textContent = indicators.tendenciaAlcista ? 'Alcista ▲' : (indicators.tendenciaBajista ? 'Bajista ▼' : 'Lateral •');
+        document.getElementById('mRsi').textContent = indicators.rsi.toFixed(1);
+        document.getElementById('mMacd').textContent = indicators.macd.hist.toFixed(5);
+        const bbPos = ((indicators.price - indicators.bb.lower) / (indicators.bb.upper - indicators.bb.lower || 1e-9)) * 100;
+        document.getElementById('mBb').textContent = `${bbPos.toFixed(0)}%`;
+        document.getElementById('mAtr').textContent = indicators.atr.toFixed(5);
+        document.getElementById('mPrice').textContent = indicators.price.toFixed(5);
+
+        document.getElementById('reasonsBox').textContent =
+            `Última vela: ${candles.at(-1).time}
+` + razones.join('
 ');
 
-        const prompt = [
-            `Analiza ${symbol} (${interval}) para uso educativo en cuenta demo antes de abrir la siguiente vela.`,
-            `Estrategia seleccionada: ${estrategia}. Regla: ${ESTRATEGIAS_DESC[estrategia]}`,
-            `Resumen técnico: EMA7=${ema7.toFixed(5)}, EMA20=${ema20.toFixed(5)}, RSI14=${rsi14 ? rsi14.toFixed(1) : 'N/A'}, Max20=${maxPrev20.toFixed(5)}, Min20=${minPrev20.toFixed(5)}.`,
-            `Últimas 15 velas (más reciente primero):
-${velasTexto}`,
-            `Responde en este formato exacto:
-SEÑAL: [COMPRAR|VENDER|MANTENER]
-CONFIANZA: [BAJA|MEDIA]
-MOTIVO: (1-2 líneas)
-INVALIDACION: (nivel o condición)`
-        ].join('
-
-');
-
-        const aiRes = await fetch("https://api.openai.com/v1/chat/completions", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${openaiKey}`
-            },
-            body: JSON.stringify({
-                model,
-                messages: [{ role: "user", content: prompt }],
-                temperature: 0.2
-            })
-        });
-
-        const aiData = await aiRes.json();
-        if (aiData.error) {
-            throw new Error("OpenAI: " + aiData.error.message);
-        }
-
-        const texto = aiData.choices[0].message.content.trim();
-        const match = texto.match(/SEÑAL:\s*(COMPRAR|VENDER|MANTENER)/i);
-        const senal = match ? match[1].toUpperCase() : 'MANTENER';
-
-        setBadge(senal);
-        resBox.textContent = texto;
+        dibujarVelas(candles);
+        setLiveState(autoTimer ? 'active' : '', autoTimer ? 'VIGILANDO' : 'ACTUALIZADO');
     } catch (err) {
-        setBadge('MANTENER');
-        resBox.textContent = "❌ Error: " + err.message;
+        document.getElementById('bigSignal').className = 'big-signal signal-hold';
+        document.getElementById('signalIcon').textContent = '⚠️';
+        document.getElementById('signalLabel').textContent = 'SIN DATOS';
+        document.getElementById('signalSub').textContent = err.message;
+        setLiveState('', 'ERROR');
     } finally {
         btn.disabled = false;
-        btn.textContent = "🚀 Analizar Velas Ahora";
+        btn.textContent = '🚀 Analizar Ahora';
     }
 }

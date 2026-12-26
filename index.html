@@ -2,56 +2,127 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analizador Forex IA - Demo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Forex Bot Pro - Asistente Demo</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <header class="app-header">
+        <div>
+            <h1>📈 Forex Bot Pro</h1>
+            <p class="subtitle">Solo Twelve Data • Motor Técnico Institucional (Demo)</p>
+        </div>
+        <div class="live-indicator" id="liveIndicator" title="Estado del bot">
+            <span class="dot" id="liveDot"></span>
+            <span id="liveText">EN ESPERA</span>
+        </div>
+    </header>
 
-    <h1>📊 Bot Analizador de Velas IA (Demo)</h1>
+    <!-- TARJETA DE SEÑAL GIGANTE (Ideal para mirar en el Android mientras operas en el PC) -->
+    <section class="card signal-card" id="signalCard">
+        <div class="signal-top">
+            <span class="pair-badge" id="activePairBadge">USD/AUD • 5min</span>
+            <span class="countdown" id="countdownTimer">Próxima vela: --:--</span>
+        </div>
 
-    <div class="card">
-        <h2>🔑 API Keys y Modelo</h2>
-        <p class="subtitle">Guardadas únicamente en <code>localStorage</code> de este navegador.</p>
+        <div class="big-signal signal-hold" id="bigSignal">
+            <div class="signal-icon" id="signalIcon">🟡</div>
+            <div class="signal-label" id="signalLabel">MANTENER / ESPERAR</div>
+            <div class="signal-sub" id="signalSub">Configura tu clave y presiona Analizar</div>
+        </div>
 
-        <div class="row">
-            <div>
-                <label for="tdKey">Twelve Data API Key:</label>
-                <input type="password" id="tdKey" placeholder="Tu clave de Twelve Data">
+        <div class="strength-bar-wrap">
+            <div class="strength-label">
+                <span>Fuerza / Confluencia Técnica</span>
+                <strong id="scoreText">0 / 100</strong>
             </div>
-            <div>
-                <label for="openaiKey">OpenAI API Key:</label>
-                <input type="password" id="openaiKey" placeholder="sk-...">
-            </div>
-            <div>
-                <label for="openaiModel">Modelo OpenAI:</label>
-                <input type="text" id="openaiModel" placeholder="gpt-4.1-mini">
+            <div class="progress-bg">
+                <div class="progress-fill" id="scoreBar" style="width: 0%;"></div>
             </div>
         </div>
 
-        <button class="btn-save" onclick="guardarConfig()">💾 Guardar configuración</button>
-        <div id="saveStatus" class="status"></div>
-    </div>
+        <div class="action-row">
+            <button id="btnAnalizar" class="btn-primary" onclick="ejecutarAnalisis()">🚀 Analizar Ahora</button>
+            <button id="btnAuto" class="btn-secondary" onclick="toggleAutoScan()">🔄 Auto: OFF</button>
+        </div>
 
-    <div class="card">
-        <h2>⚡ Parámetros de Análisis</h2>
+        <div class="audio-row">
+            <label class="switch-label">
+                <input type="checkbox" id="soundEnabled" checked onchange="guardarPreferencias()">
+                <span>🔊 Sonidos de alerta</span>
+            </label>
+            <button class="btn-mini" onclick="probarSonido()">Probar audio</button>
+        </div>
+    </section>
+
+    <!-- PANEL DE CONFLUENCIA (POR QUÉ DICE COMPRA/VENTA) -->
+    <section class="card">
+        <h2>🧠 Diagnóstico del Motor Profesional</h2>
+        <div class="metrics-grid">
+            <div class="metric-box">
+                <span class="m-title">Tendencia (EMA 9/21/50)</span>
+                <span class="m-val" id="mTrend">--</span>
+            </div>
+            <div class="metric-box">
+                <span class="m-title">RSI (14)</span>
+                <span class="m-val" id="mRsi">--</span>
+            </div>
+            <div class="metric-box">
+                <span class="m-title">MACD (Hist.)</span>
+                <span class="m-val" id="mMacd">--</span>
+            </div>
+            <div class="metric-box">
+                <span class="m-title">Bollinger Pos.</span>
+                <span class="m-val" id="mBb">--</span>
+            </div>
+            <div class="metric-box">
+                <span class="m-title">Volatilidad (ATR 14)</span>
+                <span class="m-val" id="mAtr">--</span>
+            </div>
+            <div class="metric-box">
+                <span class="m-title">Precio Actual</span>
+                <span class="m-val" id="mPrice">--</span>
+            </div>
+        </div>
+
+        <div class="reasons-box" id="reasonsBox">
+            Aquí verás el detalle de las velas y por qué el bot sugiere <strong>COMPRA</strong>, <strong>VENTA</strong> o <strong>MANTENER</strong>.
+        </div>
+    </section>
+
+    <!-- GRÁFICO VISUAL EN VIVO DE LAS ÚLTIMAS VELAS -->
+    <section class="card">
+        <h2>📊 Últimas 30 Velas</h2>
+        <canvas id="candleChart" width="680" height="220"></canvas>
+    </section>
+
+    <!-- CONFIGURACIÓN DE PAR, TEMPORALIDAD Y ESTRATEGIA -->
+    <section class="card">
+        <h2>⚙️ Configuración del Operador</h2>
         <div class="row">
             <div>
-                <label for="parDivisa">Par de Divisas:</label>
-                <select id="parDivisa">
+                <label for="parDivisa">Par de Divisas</label>
+                <select id="parDivisa" onchange="guardarPreferencias(); actualizarBadgePar();">
                     <option value="USD/AUD">USD/AUD</option>
+                    <option value="AUD/USD">AUD/USD</option>
                     <option value="EUR/USD">EUR/USD</option>
                     <option value="GBP/USD">GBP/USD</option>
                     <option value="USD/JPY">USD/JPY</option>
-                    <option value="AUD/USD">AUD/USD</option>
                     <option value="USD/CAD">USD/CAD</option>
                     <option value="EUR/JPY">EUR/JPY</option>
+                    <option value="GBP/JPY">GBP/JPY</option>
                     <option value="XAU/USD">XAU/USD (Oro)</option>
                 </select>
             </div>
             <div>
-                <label for="temporalidad">Temporalidad:</label>
-                <select id="temporalidad">
+                <label for="temporalidad">Temporalidad</label>
+                <select id="temporalidad" onchange="guardarPreferencias(); actualizarBadgePar();">
                     <option value="1min">1 Minuto (1m)</option>
                     <option value="5min" selected>5 Minutos (5m)</option>
                     <option value="15min">15 Minutos (15m)</option>
@@ -60,29 +131,25 @@
                     <option value="4h">4 Horas (4h)</option>
                 </select>
             </div>
-            <div>
-                <label for="estrategia">Estrategia:</label>
-                <select id="estrategia">
-                    <option value="tendencia">Seguimiento de Tendencia (EMA + RSI)</option>
-                    <option value="reversion">Reversión a la Media / Rango</option>
-                    <option value="ruptura">Ruptura de Máximos/Mínimos (Breakout)</option>
-                    <option value="price_action">Acción del Precio (Mechas y Cierres)</option>
-                </select>
-            </div>
         </div>
 
-        <label for="minRangePct">Filtro anti-ruido (rango mínimo última vela en % del precio, 0 = desactivado):</label>
-        <input type="number" id="minRangePct" value="0.02" step="0.01" min="0">
+        <label for="estrategia">Estrategia Profesional</label>
+        <select id="estrategia" onchange="guardarPreferencias()">
+            <option value="institucional">Confluencia Institucional (EMA 9/21/50 + RSI + MACD + BB)</option>
+            <option value="tendencia">Seguimiento de Tendencia (Cruces EMA + Momentum)</option>
+            <option value="reversion">Reversión en Extremos (Bollinger + RSI 30/70)</option>
+            <option value="price_action">Acción del Precio (Rechazos y Envolventes)</option>
+        </select>
 
-        <button id="btnAnalizar" class="btn-analyze" onclick="analizarMercado()">🚀 Analizar Velas Ahora</button>
-    </div>
+        <label for="tdKey">Tu API Key de Twelve Data</label>
+        <input type="password" id="tdKey" placeholder="Pega tu clave de Twelve Data aquí">
+        <button class="btn-save" onclick="guardarKey()">💾 Guardar API Key en este dispositivo</button>
+        <div id="saveStatus" class="status"></div>
+    </section>
 
-    <div class="card">
-        <h2>🤖 Señal y Lectura</h2>
-        <div id="senalBadge" class="badge badge-hold">🟡 MANTENER / SIN ANALIZAR</div>
-        <div id="metricasBox" class="metrics">Indicadores locales: esperando datos...</div>
-        <div id="resultado">Configura tus claves, elige par, temporalidad y estrategia, luego presiona el botón.</div>
-    </div>
+    <footer class="footer">
+        <p>Solo para análisis educativo y práctica en cuenta demo. No constituye asesoría financiera.</p>
+    </footer>
 
     <script src="app.js"></script>
 </body>

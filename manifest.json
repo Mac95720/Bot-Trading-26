@@ -1,7 +1,7 @@
 {
-  "name": "FX Signal Pulse v5",
+  "name": "FX Signal Pulse v6 PRO",
   "short_name": "FXPulse",
-  "description": "Analizador de velas Forex con Twelve Data y alertas sonoras automáticas.",
+  "description": "Analizador Forex profesional con detección de mercado cerrado/OTC y estadística de aciertos.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#090d16",

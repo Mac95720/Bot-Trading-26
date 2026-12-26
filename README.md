@@ -1,9 +1,6 @@
-# FX Signal Pulse v5
+# FX Signal Pulse v6 PRO
 
-App web progresiva (PWA) rehecha desde cero para Android y PC, conectada únicamente a **Twelve Data**.
-
-## Qué incluye
-- **Sin botón de audio y sin modo demo.** El audio y la vibración se desbloquean automáticamente al primer toque en la pantalla.
-- **Estado de conexión real:** botón **Conectar** que prueba la clave contra Twelve Data y muestra si quedó **Conectado** o el error exacto (con timeout de 12 s para que no se quede pegado).
-- **Espectro animado + gráfico de 28 velas con EMA 9 y EMA 21.**
-- **Botón `Analizar vela actual`** y opción **`Auto cada 30s`**.
+Actualización profesional con:
+1. **Aviso automático de mercado cerrado / solo OTC**: detecta el cierre de Forex (viernes 22:00 UTC a domingo 22:00 UTC) y te avisa que en ese horario solo opera el **OTC del bróker**.
+2. **Auto-evaluación y estadística real de aciertos y fallos**: cada señal de `COMPRAR` o `VENDER` se guarda en `localStorage`, se evalúa al cierre de la siguiente vela y actualiza contadores de **Aciertos, Fallos, Pendientes, Porcentaje (%)** e historial.
+3. **Motor técnico institucional reforzado**: EMA 9/21/50 + **ADX(14)** + **RSI(14)** + **Estocástico(14,3)** + MACD + Bandas de Bollinger %B + patrones de velas, con filtro de confluencia más estricto.

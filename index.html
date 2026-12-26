@@ -7,11 +7,11 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v5</title>
+    <title>FX Signal Pulse • v6 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=5">
+    <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
     <div class="app-shell">
@@ -22,14 +22,22 @@
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v5">v5</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v6 PRO</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
             <div class="timer-pill" id="candleTimer">--:--</div>
         </header>
 
-        <!-- MONITOR DE CONEXIÓN / API KEY (Directo, minimalista) -->
+        <!-- AVISO DE MERCADO CERRADO / SOLO OTC -->
+        <section class="market-alert market-closed" id="marketAlert" hidden>
+            <div class="alert-title" id="marketAlertTitle">⛔ MERCADO REAL CERRADO</div>
+            <div class="alert-sub" id="marketAlertSub">
+                Forex interbancario cerrado. En este horario solo opera el mercado <strong>OTC del bróker</strong> (no reflejado en Twelve Data).
+            </div>
+        </section>
+
+        <!-- PANEL DE CONEXIÓN / API KEY -->
         <section class="panel api-panel" id="apiPanel">
             <div class="api-row">
                 <input
@@ -48,7 +56,7 @@
             </div>
         </section>
 
-        <!-- PANTALLA PRINCIPAL DE SEÑAL (COMPRA / VENTA / ESPERAR) -->
+        <!-- PANTALLA PRINCIPAL DE SEÑAL -->
         <main class="signal-hero state-idle" id="signalHero">
             <div class="hero-meta">
                 <span id="heroPair">EUR/USD</span>
@@ -63,7 +71,7 @@
 
             <div class="meter-wrap">
                 <div class="meter-head">
-                    <span>Confluencia</span>
+                    <span>Confluencia Institucional</span>
                     <span id="heroScore">0%</span>
                 </div>
                 <div class="meter-track">
@@ -71,11 +79,41 @@
                 </div>
             </div>
 
-            <!-- ANALIZADOR DE ESPECTRO INTEGRADO -->
-            <canvas id="spectrum" width="600" height="44"></canvas>
+            <canvas id="spectrum" width="600" height="42"></canvas>
         </main>
 
-        <!-- CONTROLES RÁPIDOS PARA PULGAR (Android) -->
+        <!-- ESTADÍSTICAS DE ACIERTOS Y FALLOS (BACKTEST EN VIVO) -->
+        <section class="panel stats-track-panel">
+            <div class="panel-head">
+                <span>🎯 Rendimiento de Señales (Auto-Evaluación)</span>
+                <button type="button" id="btnResetStats" class="btn-mini-reset">Reiniciar</button>
+            </div>
+            <div class="perf-grid">
+                <div class="perf-tile win">
+                    <span class="pf-label">Aciertos</span>
+                    <span class="pf-val" id="pfWins">0</span>
+                    <span class="pf-pct" id="pfWinPct">0.0%</span>
+                </div>
+                <div class="perf-tile loss">
+                    <span class="pf-label">Fallos</span>
+                    <span class="pf-val" id="pfLosses">0</span>
+                    <span class="pf-pct" id="pfLossPct">0.0%</span>
+                </div>
+                <div class="perf-tile pend">
+                    <span class="pf-label">Pendientes</span>
+                    <span class="pf-val" id="pfPending">0</span>
+                    <span class="pf-pct" id="pfTotal">Total: 0</span>
+                </div>
+            </div>
+            <div class="winrate-track">
+                <div class="winrate-fill" id="winrateBar" style="width: 0%;"></div>
+            </div>
+            <div class="perf-note" id="perfNote">
+                Cada señal de <strong>COMPRAR</strong> o <strong>VENDER</strong> se evalúa automáticamente cuando abre la siguiente vela y cierra su resultado.
+            </div>
+        </section>
+
+        <!-- CONTROLES RÁPIDOS -->
         <section class="panel controls-panel">
             <div class="select-grid">
                 <div class="field">
@@ -89,7 +127,7 @@
                         <option value="USD/CAD">USD/CAD</option>
                         <option value="EUR/JPY">EUR/JPY</option>
                         <option value="GBP/JPY">GBP/JPY</option>
-                        <option value="XAU/USD">XAU/USD</option>
+                        <option value="XAU/USD">XAU/USD (Oro)</option>
                     </select>
                 </div>
                 <div class="field">
@@ -136,32 +174,51 @@
         <!-- INDICADORES -->
         <section class="panel stats-panel">
             <div class="stat-tile">
-                <span class="st-label">Tendencia</span>
+                <span class="st-label">Tendencia (EMA 9/21/50)</span>
                 <span class="st-val" id="stTrend">--</span>
+            </div>
+            <div class="stat-tile">
+                <span class="st-label">ADX (14) Fuerza</span>
+                <span class="st-val" id="stAdx">--</span>
             </div>
             <div class="stat-tile">
                 <span class="st-label">RSI (14)</span>
                 <span class="st-val" id="stRsi">--</span>
             </div>
             <div class="stat-tile">
+                <span class="st-label">Estocástico (14,3)</span>
+                <span class="st-val" id="stStoch">--</span>
+            </div>
+            <div class="stat-tile">
                 <span class="st-label">MACD Hist</span>
                 <span class="st-val" id="stMacd">--</span>
             </div>
             <div class="stat-tile">
-                <span class="st-label">Bollinger</span>
+                <span class="st-label">Bollinger %B</span>
                 <span class="st-val" id="stBb">--</span>
             </div>
         </section>
 
         <!-- RAZÓN DE LA SEÑAL -->
-        <section class="panel log-panel" id="reasonPanel">
-            <div class="log-title">Lectura técnica</div>
+        <section class="panel log-panel">
+            <div class="log-title">Lectura técnica profesional</div>
             <ul class="reason-list" id="reasonList">
                 <li>Esperando conexión con Twelve Data.</li>
             </ul>
         </section>
+
+        <!-- HISTORIAL DE SEÑALES EVALUADAS -->
+        <section class="panel history-panel">
+            <div class="panel-head">
+                <span>Últimas señales evaluadas</span>
+                <span class="hist-sub" id="histCount">0 registros</span>
+            </div>
+            <div class="hist-list" id="histList">
+                <div class="hist-empty">Aún no hay operaciones registradas.</div>
+            </div>
+        </section>
     </div>
 
-    <script src="app.js?v=5"></script>
+    <script src="app.js?v=6"></script>
 </body>
 </html>

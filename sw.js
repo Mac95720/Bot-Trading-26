@@ -1,5 +1,5 @@
-const CACHE_NAME = 'fx-signal-pulse-v5';
-const ASSETS = ['./', './index.html', './styles.css?v=5', './app.js?v=5', './manifest.json', './icon.svg'];
+const CACHE_NAME = 'fx-signal-pulse-v6';
+const ASSETS = ['./', './index.html', './styles.css?v=6', './app.js?v=6', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();

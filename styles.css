@@ -33,7 +33,7 @@ body {
 }
 
 .app-header h1 { margin: 0; font-size: 1.3rem; color: var(--accent); }
-.ver { font-size: 0.72rem; background: #0369a1; color: #fff; padding: 2px 6px; border-radius: 6px; vertical-align: middle; }
+.ver { font-size: 0.72rem; background: #10b981; color: #052e16; font-weight: 800; padding: 2px 7px; border-radius: 6px; vertical-align: middle; }
 .subtitle { margin: 2px 0 0; font-size: 0.76rem; color: var(--muted); }
 
 .live-indicator {
@@ -49,8 +49,8 @@ body {
 }
 
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #64748b; }
-.dot.active { background: var(--buy); animation: pulse 1.4s infinite; }
-.dot.working { background: var(--accent); animation: pulseBlue 0.8s infinite; }
+.dot.active { background: var(--buy); animation: pulse 1.3s infinite; }
+.dot.working { background: var(--accent); animation: pulseBlue 0.7s infinite; }
 .dot.error { background: var(--sell); }
 
 @keyframes pulse {
@@ -70,6 +70,19 @@ body {
     border-radius: 16px;
     padding: 15px;
     margin-bottom: 14px;
+}
+
+.spectrum-card { padding: 12px 14px; }
+.spectrum-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.78rem; }
+.spec-title { color: var(--accent); font-weight: 700; }
+.spec-mode { color: var(--muted); font-size: 0.72rem; }
+#spectrumCanvas {
+    display: block;
+    width: 100%;
+    height: 64px;
+    background: #090f1d;
+    border-radius: 8px;
+    border: 1px solid var(--border);
 }
 
 .card h2 { margin: 0 0 10px; font-size: 0.98rem; color: var(--accent); }
@@ -118,7 +131,7 @@ button {
     border-radius: 10px;
     font-weight: 700;
     cursor: pointer;
-    font-size: 0.94rem;
+    font-size: 0.92rem;
     padding: 13px 12px;
     transition: transform 0.1s ease, opacity 0.2s ease;
 }
@@ -135,10 +148,12 @@ button:disabled { opacity: 0.65; cursor: not-allowed; }
 }
 
 .action-row { display: flex; gap: 10px; margin-top: 10px; }
-.btn-secondary { flex: 1; background: #24324b; color: var(--text); border: 1px solid var(--border); font-size: 0.86rem; }
+.btn-secondary { flex: 1; background: #24324b; color: var(--text); border: 1px solid var(--border); font-size: 0.84rem; }
 .btn-secondary.auto-on { background: #0369a1; border-color: var(--accent); }
-.btn-audio { flex: 1; background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; font-size: 0.86rem; }
+.btn-audio { flex: 1; background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; font-size: 0.84rem; }
 .btn-audio.audio-on { background: rgba(16, 185, 129, 0.2); border-color: var(--buy); color: #6ee7b7; }
+.btn-demo { width: 100%; background: #1e293b; color: #fde68a; border: 1px dashed #f59e0b; font-size: 0.84rem; padding: 11px; }
+.btn-demo.demo-on { background: rgba(245, 158, 11, 0.22); border-style: solid; }
 
 .scan-status {
     display: flex;
@@ -169,7 +184,7 @@ button:disabled { opacity: 0.65; cursor: not-allowed; }
 .chart-badge { font-size: 0.72rem; color: var(--muted); background: #0f172a; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); }
 
 .chart-wrap { position: relative; width: 100%; }
-canvas {
+#candleChart {
     display: block;
     width: 100%;
     height: 230px;
@@ -181,7 +196,7 @@ canvas {
 .chart-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(15, 23, 42, 0.86);
+    background: rgba(15, 23, 42, 0.88);
     border-radius: 10px;
     display: flex;
     flex-direction: column;
@@ -195,8 +210,8 @@ canvas {
 .chart-overlay.hidden { display: none; }
 
 .big-spinner {
-    width: 28px;
-    height: 28px;
+    width: 26px;
+    height: 26px;
     border: 3px solid #334155;
     border-top-color: var(--accent);
     border-radius: 50%;
@@ -255,8 +270,8 @@ input, select {
 
 .key-actions { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .btn-save { flex: 1; background: #24324b; color: var(--accent); border: 1px solid var(--border); padding: 11px; }
-.key-saved-badge { font-size: 0.75rem; padding: 6px 10px; border-radius: 999px; background: #0f172a; color: #94a3b8; border: 1px solid var(--border); }
-.key-saved-badge.ok { color: #6ee7b7; border-color: var(--buy); }
+.key-saved-badge { font-size: 0.75rem; padding: 6px 10px; border-radius: 999px; background: #0f172a; color: #94a3b8; border: 1px solid var(--border); white-space: nowrap; }
+.key-saved-badge.ok { color: #6ee7b7; border-color: var(--buy); background: rgba(16, 185, 129, 0.12); }
 
 .status { text-align: center; font-size: 0.8rem; color: var(--buy); margin-top: 8px; min-height: 18px; }
 .footer { text-align: center; font-size: 0.74rem; color: var(--muted); margin-top: 6px; }

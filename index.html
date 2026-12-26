@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0f172a">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Forex Bot Pro v3 - Asistente Demo</title>
+    <title>Forex Bot Pro v4 - Asistente Demo</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
@@ -15,8 +15,8 @@
 <body>
     <header class="app-header">
         <div>
-            <h1>📈 Forex Bot Pro <span class="ver">v3</span></h1>
-            <p class="subtitle">Twelve Data • Velas en Vivo • Motor Institucional</p>
+            <h1>📈 Forex Bot Pro <span class="ver">v4</span></h1>
+            <p class="subtitle">Twelve Data • Espectro en Vivo • Velas • Modo Demo</p>
         </div>
         <div class="live-indicator" id="liveIndicator">
             <span class="dot" id="liveDot"></span>
@@ -24,17 +24,26 @@
         </div>
     </header>
 
+    <!-- ANALIZADOR DE ESPECTRO / MEDIDOR DE ACTIVIDAD EN TIEMPO REAL -->
+    <section class="card spectrum-card">
+        <div class="spectrum-top">
+            <span class="spec-title">🎛️ Monitor de Actividad & Espectro</span>
+            <span class="spec-mode" id="specMode">En espera</span>
+        </div>
+        <canvas id="spectrumCanvas" width="680" height="72"></canvas>
+    </section>
+
     <!-- SEÑAL GIGANTE -->
     <section class="card signal-card">
         <div class="signal-top">
             <span class="pair-badge" id="activePairBadge">USD/AUD • 5min</span>
-            <span class="countdown" id="countdownTimer">Próxima vela: --:--</span>
+            <span class="countdown" id="countdownTimer">Cierra en: --:--</span>
         </div>
 
         <div class="big-signal signal-hold" id="bigSignal">
             <div class="signal-icon" id="signalIcon">🟡</div>
             <div class="signal-label" id="signalLabel">MANTENER / ESPERAR</div>
-            <div class="signal-sub" id="signalSub">Presiona el botón para analizar la vela en formación</div>
+            <div class="signal-sub" id="signalSub">Presiona "Analizar Vela en Formación" o usa Modo Demo</div>
         </div>
 
         <div class="strength-bar-wrap">
@@ -48,13 +57,17 @@
         </div>
 
         <!-- BOTÓN PRINCIPAL PARA ANALIZAR LA VELA EN FORMACIÓN -->
-        <button id="btnForming" class="btn-forming" onclick="analizarVelaEnFormacion()">
+        <button id="btnForming" class="btn-forming" onclick="analizarVelaEnFormacion(false)">
             🎯 Analizar Vela en Formación (Próxima Entrada)
         </button>
 
         <div class="action-row">
             <button id="btnAuto" class="btn-secondary" onclick="toggleAutoScan()">🔄 Auto (30s): OFF</button>
-            <button id="btnAudioUnlock" class="btn-audio" onclick="activarYProbarAudio()">🔊 Activar Sonido</button>
+            <button id="btnAudioUnlock" class="btn-audio" onclick="activarYProbarAudio()">🔊 Activar Sonido / Test</button>
+        </div>
+
+        <div class="action-row">
+            <button id="btnDemo" class="btn-demo" onclick="toggleModoDemo()">🧪 Modo Demo (Velas Simuladas): OFF</button>
         </div>
 
         <div class="scan-status" id="scanStatus">
@@ -63,17 +76,17 @@
         </div>
     </section>
 
-    <!-- GRÁFICO DE VELAS SIEMPRE VISIBLE Y CON ESTADO -->
+    <!-- GRÁFICO DE VELAS SIEMPRE VISIBLE -->
     <section class="card">
         <div class="chart-header">
             <h2>📊 Velas en Vivo (Últimas 30)</h2>
-            <span class="chart-badge" id="chartBadge">Esperando datos...</span>
+            <span class="chart-badge" id="chartBadge">Sin cargar</span>
         </div>
         <div class="chart-wrap">
             <canvas id="candleChart" width="680" height="240"></canvas>
             <div class="chart-overlay" id="chartOverlay">
-                <div class="big-spinner"></div>
-                <p id="chartOverlayText">Presiona "Analizar Vela en Formación" para cargar el gráfico</p>
+                <div class="big-spinner" id="chartSpinner"></div>
+                <p id="chartOverlayText">Ingresa tu API Key abajo o activa <strong>Modo Demo</strong> para ver las velas ahora mismo.</p>
             </div>
         </div>
         <div class="chart-legend">
@@ -84,7 +97,7 @@
         </div>
     </section>
 
-    <!-- DIAGNÓSTICO DEL MOTOR -->
+    <!-- DIAGNÓSTICO TÉCNICO -->
     <section class="card">
         <h2>🧠 Diagnóstico Técnico</h2>
         <div class="metrics-grid">
@@ -118,7 +131,7 @@
         </div>
     </section>
 
-    <!-- CONFIGURACIÓN Y API KEY PERSISTENTE -->
+    <!-- CONFIGURACIÓN Y API KEY PERSISTENTE (Triple respaldo) -->
     <section class="card">
         <h2>⚙️ Configuración</h2>
         <div class="row">
@@ -157,20 +170,20 @@
             <option value="price_action">Acción del Precio (Rechazos y Envolventes)</option>
         </select>
 
-        <label for="tdKey">Tu API Key de Twelve Data (se guarda automáticamente)</label>
+        <label for="tdKey">Tu API Key de Twelve Data (triple respaldo: localStorage + cookie + sesión)</label>
         <div class="key-row">
             <input type="password" id="tdKey" placeholder="Pega tu clave de Twelve Data" oninput="autoGuardarKey()">
             <button type="button" class="btn-mini" onclick="toggleShowKey()" id="btnShowKey">👁</button>
         </div>
         <div class="key-actions">
-            <button class="btn-save" onclick="guardarKeyManual()">💾 Guardar API Key</button>
+            <button type="button" class="btn-save" onclick="guardarKeyManual()">💾 Guardar API Key</button>
             <span id="keySavedBadge" class="key-saved-badge">No guardada</span>
         </div>
         <div id="saveStatus" class="status"></div>
     </section>
 
     <footer class="footer">
-        <p>Solo para análisis educativo y práctica en cuenta demo. No garantiza resultados financieros.</p>
+        <p>Forex Bot Pro v4 • Solo análisis educativo y práctica en cuenta demo. No garantiza resultados financieros.</p>
     </footer>
 
     <script src="app.js"></script>

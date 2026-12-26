@@ -1,7 +1,7 @@
 {
-  "name": "Forex Bot Pro v3",
+  "name": "Forex Bot Pro v4",
   "short_name": "ForexBot",
-  "description": "Analizador técnico profesional de velas Forex en vivo con alertas sonoras.",
+  "description": "Analizador Forex con espectro en vivo, velas, alertas sonoras y Modo Demo.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b1120",

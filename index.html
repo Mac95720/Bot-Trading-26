@@ -7,49 +7,74 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v6.4 PRO</title>
+    <title>FX Signal Pulse • v6.5 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=6.4">
+    <link rel="stylesheet" href="styles.css?v=6.5">
 </head>
 <body>
     <div class="app-shell">
+        <!-- BARRA SUPERIOR COMPACTA -->
         <header class="topbar">
             <div class="brand">
-                <div class="pulse-ring" id="statusRing"><span class="pulse-dot" id="statusDot"></span></div>
+                <div class="pulse-ring" id="statusRing">
+                    <span class="pulse-dot" id="statusDot"></span>
+                </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v6.4</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v6.5</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
             <div class="timer-pill" id="candleTimer">--:--</div>
         </header>
 
+        <!-- PANEL DE CONEXIÓN / API KEY -->
         <section class="panel api-panel" id="apiPanel">
             <div class="api-row">
-                <input type="password" id="apiKeyInput" class="api-input" placeholder="Pega tu API Key de Twelve Data" autocomplete="off" spellcheck="false">
+                <input
+                    type="password"
+                    id="apiKeyInput"
+                    class="api-input"
+                    placeholder="Pega tu API Key de Twelve Data"
+                    autocomplete="off"
+                    spellcheck="false"
+                >
                 <button type="button" id="btnToggleKey" class="icon-btn" aria-label="Mostrar clave">👁</button>
                 <button type="button" id="btnConnect" class="btn-connect">Conectar</button>
             </div>
-            <div class="conn-banner" id="connBanner">Ingresa tu clave de Twelve Data y toca <strong>Conectar</strong>.</div>
+            <div class="conn-banner" id="connBanner">
+                Ingresa tu clave de Twelve Data y toca <strong>Conectar</strong>.
+            </div>
         </section>
 
+        <!-- PANTALLA PRINCIPAL DE SEÑAL (SIEMPRE VISIBLE SIN SCROLL) -->
         <main class="signal-hero state-idle" id="signalHero">
             <div class="hero-meta">
-                <span id="heroPair">EUR/USD</span><span class="dot-sep">•</span>
-                <span id="heroTf">5min</span><span class="dot-sep">•</span>
+                <span id="heroPair">EUR/USD</span>
+                <span class="dot-sep">•</span>
+                <span id="heroTf">5min</span>
+                <span class="dot-sep">•</span>
                 <span id="heroPrice">-.-----</span>
             </div>
+
             <div class="hero-action" id="heroAction">ESPERAR</div>
             <div class="hero-detail" id="heroDetail">Toca "Analizar vela actual" para obtener la señal</div>
+
             <div class="meter-wrap">
-                <div class="meter-head"><span>Confluencia Institucional</span><span id="heroScore">0%</span></div>
-                <div class="meter-track"><div class="meter-fill" id="heroBar" style="width: 0%;"></div></div>
+                <div class="meter-head">
+                    <span>Confluencia Institucional</span>
+                    <span id="heroScore">0%</span>
+                </div>
+                <div class="meter-track">
+                    <div class="meter-fill" id="heroBar" style="width: 0%;"></div>
+                </div>
             </div>
+
             <canvas id="spectrum" width="600" height="40"></canvas>
         </main>
 
+        <!-- CONTROLES RÁPIDOS (JUSTO DEBAJO DE LA SEÑAL) -->
         <section class="panel controls-panel">
             <div class="select-grid">
                 <div class="field">
@@ -105,6 +130,7 @@
                 </div>
             </div>
 
+            
             <div class="field" style="margin-bottom: 10px;">
                 <label for="precisionSelect">Precisión / Sensibilidad del Análisis</label>
                 <select id="precisionSelect">
@@ -126,57 +152,117 @@
             </div>
         </section>
 
+        <!-- ESTADÍSTICAS DE ACIERTOS Y FALLOS (AUTO-EVALUACIÓN EN VIVO) -->
         <section class="panel stats-track-panel">
             <div class="panel-head">
                 <span>🎯 Rendimiento de Señales (Auto-Evaluación)</span>
                 <button type="button" id="btnResetStats" class="btn-mini-reset">Reiniciar</button>
             </div>
             <div class="perf-grid">
-                <div class="perf-tile win"><span class="pf-label">Aciertos</span><span class="pf-val" id="pfWins">0</span><span class="pf-pct" id="pfWinPct">0.0%</span></div>
-                <div class="perf-tile loss"><span class="pf-label">Fallos</span><span class="pf-val" id="pfLosses">0</span><span class="pf-pct" id="pfLossPct">0.0%</span></div>
-                <div class="perf-tile pend"><span class="pf-label">Pendientes</span><span class="pf-val" id="pfPending">0</span><span class="pf-pct" id="pfTotal">Total: 0</span></div>
+                <div class="perf-tile win">
+                    <span class="pf-label">Aciertos</span>
+                    <span class="pf-val" id="pfWins">0</span>
+                    <span class="pf-pct" id="pfWinPct">0.0%</span>
+                </div>
+                <div class="perf-tile loss">
+                    <span class="pf-label">Fallos</span>
+                    <span class="pf-val" id="pfLosses">0</span>
+                    <span class="pf-pct" id="pfLossPct">0.0%</span>
+                </div>
+                <div class="perf-tile pend">
+                    <span class="pf-label">Pendientes</span>
+                    <span class="pf-val" id="pfPending">0</span>
+                    <span class="pf-pct" id="pfTotal">Total: 0</span>
+                </div>
             </div>
-            <div class="winrate-track"><div class="winrate-fill" id="winrateBar" style="width: 0%;"></div></div>
+            <div class="winrate-track">
+                <div class="winrate-fill" id="winrateBar" style="width: 0%;"></div>
+            </div>
+            
+            <div class="otc-actions" id="otcActions" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+                <button type="button" id="btnOtcWin" class="btn-ghost" style="flex:1;padding:8px;font-size:12px;">✓ Marcar OTC Ganada</button>
+                <button type="button" id="btnOtcLoss" class="btn-ghost" style="flex:1;padding:8px;font-size:12px;">✗ Marcar OTC Perdida</button>
+                <span id="otcSummary" style="width:100%;font-size:12px;opacity:0.85;">OTC: 0W / 0L (0.0%)</span>
+            </div>
+
             <div class="perf-note" id="perfNote">
                 Cada señal usa como referencia el <strong>cierre de la vela cerrada previa (T-1)</strong> o el último cierre real disponible, y se evalúa al cerrar la siguiente vela (<strong>T+1</strong>). En fin de semana se marcan como <strong>[OTC/CERRADO]</strong> y no contaminan el winrate real.
             </div>
         </section>
 
+        <!-- AVISO DE MERCADO CERRADO / SOLO OTC (DEBAJO DEL CONTADOR, EN ROJO) -->
         <section class="market-alert market-closed" id="marketAlert" hidden>
             <div class="alert-title" id="marketAlertTitle">⛔ ACTIVO REAL CERRADO — SOLO OTC DEL BRÓKER</div>
-            <div class="alert-sub" id="marketAlertSub">El mercado real de este activo está cerrado. En este horario solo opera el <strong>OTC del bróker</strong> (no reflejado en Twelve Data).</div>
+            <div class="alert-sub" id="marketAlertSub">
+                El mercado real de este activo está cerrado. En este horario solo opera el <strong>OTC del bróker</strong> (no reflejado en Twelve Data).
+            </div>
         </section>
 
+        <!-- GRÁFICO DE VELAS -->
         <section class="panel chart-panel">
             <div class="panel-head">
                 <span>Últimas 28 velas</span>
-                <span class="legend"><i class="l-ema9"></i> EMA 9 <i class="l-ema21"></i> EMA 21</span>
+                <span class="legend">
+                    <i class="l-ema9"></i> EMA 9
+                    <i class="l-ema21"></i> EMA 21
+                </span>
             </div>
             <div class="chart-stage">
                 <canvas id="candleCanvas" width="640" height="210"></canvas>
-                <div class="chart-empty" id="chartEmpty">Conecta tu API Key de Twelve Data para ver las velas reales.</div>
+                <div class="chart-empty" id="chartEmpty">
+                    Conecta tu API Key de Twelve Data para ver las velas reales.
+                </div>
             </div>
         </section>
 
+        <!-- INDICADORES -->
         <section class="panel stats-panel">
-            <div class="stat-tile"><span class="st-label">Tendencia (EMA 9/21/50)</span><span class="st-val" id="stTrend">--</span></div>
-            <div class="stat-tile"><span class="st-label">ADX (14) Fuerza</span><span class="st-val" id="stAdx">--</span></div>
-            <div class="stat-tile"><span class="st-label">RSI (14)</span><span class="st-val" id="stRsi">--</span></div>
-            <div class="stat-tile"><span class="st-label">Estocástico (14,3)</span><span class="st-val" id="stStoch">--</span></div>
-            <div class="stat-tile"><span class="st-label">MACD Hist</span><span class="st-val" id="stMacd">--</span></div>
-            <div class="stat-tile"><span class="st-label">Bollinger %B</span><span class="st-val" id="stBb">--</span></div>
+            <div class="stat-tile">
+                <span class="st-label">Tendencia (EMA 9/21/50)</span>
+                <span class="st-val" id="stTrend">--</span>
+            </div>
+            <div class="stat-tile">
+                <span class="st-label">ADX (14) Fuerza</span>
+                <span class="st-val" id="stAdx">--</span>
+            </div>
+            <div class="stat-tile">
+                <span class="st-label">RSI (14)</span>
+                <span class="st-val" id="stRsi">--</span>
+            </div>
+            <div class="stat-tile">
+                <span class="st-label">Estocástico (14,3)</span>
+                <span class="st-val" id="stStoch">--</span>
+            </div>
+            <div class="stat-tile">
+                <span class="st-label">MACD Hist</span>
+                <span class="st-val" id="stMacd">--</span>
+            </div>
+            <div class="stat-tile">
+                <span class="st-label">Bollinger %B</span>
+                <span class="st-val" id="stBb">--</span>
+            </div>
         </section>
 
+        <!-- RAZÓN DE LA SEÑAL -->
         <section class="panel log-panel">
             <div class="log-title">Lectura técnica profesional</div>
-            <ul class="reason-list" id="reasonList"><li>Esperando conexión con Twelve Data.</li></ul>
+            <ul class="reason-list" id="reasonList">
+                <li>Esperando conexión con Twelve Data.</li>
+            </ul>
         </section>
 
+        <!-- HISTORIAL DE SEÑALES EVALUADAS -->
         <section class="panel history-panel">
-            <div class="panel-head"><span>Últimas señales evaluadas (T → T+1)</span><span class="hist-sub" id="histCount">0 registros</span></div>
-            <div class="hist-list" id="histList"><div class="hist-empty">Aún no hay operaciones registradas.</div></div>
+            <div class="panel-head">
+                <span>Últimas señales evaluadas (T → T+1)</span>
+                <span class="hist-sub" id="histCount">0 registros</span>
+            </div>
+            <div class="hist-list" id="histList">
+                <div class="hist-empty">Aún no hay operaciones registradas.</div>
+            </div>
         </section>
 
+        <!-- INSTALAR APP EN ANDROID (AL FINAL) -->
         <section class="panel install-panel" id="installPanel">
             <div class="install-head">
                 <span class="install-title">📲 Instalar en tu Android</span>
@@ -188,6 +274,7 @@
             </div>
         </section>
     </div>
-    <script src="app.js?v=6.4"></script>
+
+    <script src="app.js?v=6.5"></script>
 </body>
 </html>

@@ -1,6 +1,4 @@
-# FX Signal Pulse v7.4 PRO
+# FX Signal Pulse v7.5 PRO
 
-- **API Key movida abajo:** el desplegable `API Key de Twelve Data (configuración inicial)` ahora está justo antes de la tarjeta de instalación de la app, liberando espacio en la pantalla principal.
-- **Fila redundante eliminada:** se quitó el texto `Pronóstico activo` y la píldora superior del analizador dinámico.
-- **Confluencia Institucional más legible:** se agrandó la fuente de la etiqueta y del porcentaje (`#heroScore`).
-- **Vista compacta sin scroll:** al bajar el bloque de la API y compactar márgenes internos, los 3 cuadros de **ACIERTOS / FALLOS / PENDIENTES** quedan visibles en pantalla junto al reloj.
+- **Fix botón manual al apagar Auto:** se introdujo `autoActive` para no depender del ID numérico de `setTimeout`; al desactivar **Auto cierre vela: OFF**, `btnAnalyze` se reactiva de inmediato incluso tras haber cerrado una vela.
+- **Predictor histórico `T+1` cada 15s:** bucle alineado al reloj (`:00`, `:15`, `:30`, `:45`) con control anti-solape (`lastHistFetchAt`) y re-renderizado seguro si Twelve Data limita peticiones.

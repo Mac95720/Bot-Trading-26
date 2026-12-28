@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v74';
-const PREF_PAIR = 'fx_pulse_pair_v74';
-const PREF_TF = 'fx_pulse_tf_v74';
-const PREF_PREC = 'fx_pulse_prec_v74';
-const TRADES_KEY = 'fx_pulse_trades_v74';
+const STORAGE_KEY = 'fx_pulse_td_key_v75';
+const PREF_PAIR = 'fx_pulse_pair_v75';
+const PREF_TF = 'fx_pulse_tf_v75';
+const PREF_PREC = 'fx_pulse_prec_v75';
+const TRADES_KEY = 'fx_pulse_trades_v75';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -20,6 +20,7 @@ function getPrecisionConfig() {
 let audioCtx = null;
 let analyser = null;
 let autoTimer = null;
+let autoActive = false;
 
 function scheduleCandleCloseAuto(callback) {
     const tf = document.getElementById('tfSelect').value;
@@ -42,7 +43,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v7.4';
+const APP_VERSION = 'v7.5';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -475,9 +476,16 @@ async function autoRefreshHistoricalPill() {
             }));
             latestCandlesCache = candles;
             renderHistoricalPill(candles);
+            const tagEl = document.querySelector('.pre-auto-tag');
+            if (tagEl) {
+                const hhmmss = new Date().toLocaleTimeString('es-CL', { hour12: false });
+                tagEl.title = `Última lectura: ${hhmmss}`;
+            }
         }
     } catch (e) {}
 }
+
+let lastHistFetchAt = 0;
 
 function startHistoricalAutoLoop() {
     if (histAutoInterval) {
@@ -488,8 +496,14 @@ function startHistoricalAutoLoop() {
     const scheduleNext15s = () => {
         const nowSec = Math.floor(Date.now() / 1000);
         const rem = 15 - (nowSec % 15);
-        histAutoInterval = setTimeout(() => {
-            autoRefreshHistoricalPill();
+        histAutoInterval = setTimeout(async () => {
+            const now = Date.now();
+            if (now - lastHistFetchAt >= 12000) {
+                lastHistFetchAt = now;
+                await autoRefreshHistoricalPill();
+            } else if (latestCandlesCache.length >= 35) {
+                renderHistoricalPill(latestCandlesCache);
+            }
             scheduleNext15s();
         }, rem * 1000);
     };
@@ -1017,7 +1031,7 @@ let armTimeout = null;
 let lastAutoRunTs = 0;
 
 function analyzeWhenCandleCloses() {
-    if (autoTimer) return; // Bloqueado mientras Auto está en ON
+    if (autoActive) return; // Bloqueado mientras Auto está en ON
     const tf = document.getElementById('tfSelect').value;
     const sec = tfSeconds(tf);
     const rem = sec - (Math.floor(Date.now() / 1000) % sec);
@@ -1140,7 +1154,7 @@ async function analyzeNow(keyOverride) {
         } finally {
         isAnalyzing = false;
         sp.classList.remove('show');
-        if (autoTimer) {
+        if (autoActive) {
             btn.disabled = true;
             bt.textContent = 'Bloqueado (Auto ON)';
         } else {
@@ -1261,17 +1275,34 @@ window.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btnAuto').addEventListener('click', () => {
         const btn = document.getElementById('btnAuto');
-        if (autoTimer) {
-            clearTimeout(autoTimer);
-            clearInterval(autoTimer);
-            autoTimer = null;
+        const btnAnalyze = document.getElementById('btnAnalyze');
+        const btnAnalyzeText = document.getElementById('btnAnalyzeText');
+        if (autoTimer || autoActive) {
+            if (autoTimer) {
+                clearTimeout(autoTimer);
+                clearInterval(autoTimer);
+                autoTimer = null;
+            }
+            autoActive = false;
             btn.classList.remove('on');
             btn.textContent = 'Auto cierre vela: OFF';
+            if (btnAnalyze && !isAnalyzing) {
+                btnAnalyze.disabled = false;
+                if (btnAnalyzeText) btnAnalyzeText.textContent = 'Analizar vela actual';
+            }
         } else {
-            autoTimer = scheduleCandleCloseAuto(() => { if (loadKey()) analyzeNow(); });
+            if (armTimeout) { clearTimeout(armTimeout); armTimeout = null; }
+            autoActive = true;
+            autoTimer = scheduleCandleCloseAuto(() => {
+                if (!autoActive) return;
+                if (loadKey()) analyzeNow();
+            });
             btn.classList.add('on');
             btn.textContent = 'Auto cierre vela: ON';
-            // Manual estricto: no dispara al cambiar selectores
+            if (btnAnalyze) {
+                btnAnalyze.disabled = true;
+                if (btnAnalyzeText) btnAnalyzeText.textContent = 'Bloqueado (Auto ON)';
+            }
         }
     });
 

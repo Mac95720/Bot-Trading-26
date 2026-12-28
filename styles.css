@@ -562,3 +562,26 @@ html, body {
 .api-details {
     margin-bottom: 10px !important;
 }
+
+
+/* v7.7: Selector compacto de Precisión + Latencia (0 / 1,5 / 2 seg) */
+.prec-lat-grid {
+    display: grid;
+    grid-template-columns: 1fr 102px;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+
+/* v8.1: Créditos en pantalla de inicio + cierre estricto */
+.app-credits {
+    text-align: center;
+    font-size: 0.74rem;
+    color: #94a3b8;
+    padding: 8px 12px 18px;
+    line-height: 1.45;
+}
+.app-credits strong {
+    color: #e2e8f0;
+    font-weight: 700;
+}

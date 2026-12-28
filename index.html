@@ -7,13 +7,53 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v7.6 PRO</title>
+    <title>FX Signal Pulse • v8.4 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=7.6">
+    <link rel="stylesheet" href="styles.css?v=8.4">
 </head>
 <body>
+    <div id="fxSplash" class="fx-splash" aria-hidden="true">
+        <div class="fx-splash-card">
+            <div class="fx-splash-logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="bgGlow" cx="50%" cy="48%" r="55%">
+      <stop offset="0%" stop-color="#10b981" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#0ea5e9" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#060911" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="greenCandle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="redCandle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="100%" stop-color="#e11d48"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="#070b14"/>
+  <circle cx="128" cy="128" r="104" fill="url(#bgGlow)"/>
+  <circle cx="128" cy="128" r="84" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <line x1="76" y1="108" x2="76" y2="184" stroke="#fb7185" stroke-width="6" stroke-linecap="round"/>
+  <rect x="60" y="124" width="32" height="44" rx="7" fill="url(#redCandle)"/>
+  <line x1="128" y1="68" x2="128" y2="176" stroke="#34d399" stroke-width="6" stroke-linecap="round"/>
+  <rect x="112" y="88" width="32" height="68" rx="7" fill="url(#greenCandle)"/>
+  <line x1="180" y1="54" x2="180" y2="156" stroke="#34d399" stroke-width="6" stroke-linecap="round"/>
+  <rect x="164" y="72" width="32" height="64" rx="7" fill="url(#greenCandle)"/>
+  <circle cx="180" cy="54" r="6" fill="#a7f3d0"/>
+</svg></div>
+            <div class="fx-splash-title">FX Signal Pulse</div>
+            <div class="fx-splash-ver">v8.4 PRO • Cierre Estricto</div>
+            <div class="fx-splash-bars">
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <div class="fx-splash-status" id="fxSplashStatus">Sincronizando velas y motor T→T+1...</div>
+            <div class="fx-splash-author">Autor: <strong>Marco Carvacho E.</strong></div>
+            <div class="fx-splash-stack">Gemini • GitHub • Twelve Data</div>
+        </div>
+    </div>
+
     <div class="app-shell">
         <!-- BARRA SUPERIOR COMPACTA -->
         <header class="topbar">
@@ -22,7 +62,7 @@
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v7.6</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v8.4</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
@@ -289,7 +329,7 @@
                 <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
             </div>
             <div class="version-check-row">
-                <span id="versionStatusText" class="version-status-text">Versión instalada: v7.6</span>
+                <span id="versionStatusText" class="version-status-text">Versión instalada: v8.4</span>
                 <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Verificar versión</button>
             </div>
             <div class="uninstall-tip" id="uninstallTip" hidden>
@@ -304,6 +344,11 @@
         </section>
     </div>
 
-    <script src="app.js?v=7.6"></script>
+    <script src="price-action-engine.js?v=8.4"></script>
+    <script src="app.js?v=8.4"></script>
+        <footer class="app-credits" id="appCredits">
+            <div><strong>FX Signal Pulse v8.4 PRO</strong> • Autor: <strong>Marco Carvacho E.</strong></div>
+            <div>Diseñado con Gemini, GitHub y Twelve Data</div>
+        </footer>
 </body>
 </html>

@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v76';
-const PREF_PAIR = 'fx_pulse_pair_v76';
-const PREF_TF = 'fx_pulse_tf_v76';
-const PREF_PREC = 'fx_pulse_prec_v76';
-const TRADES_KEY = 'fx_pulse_trades_v76';
+const STORAGE_KEY = 'fx_pulse_td_key_v84';
+const PREF_PAIR = 'fx_pulse_pair_v84';
+const PREF_TF = 'fx_pulse_tf_v84';
+const PREF_PREC = 'fx_pulse_prec_v84';
+const TRADES_KEY = 'fx_pulse_trades_v84';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -22,21 +22,42 @@ let analyser = null;
 let autoTimer = null;
 let autoActive = false;
 
+
+
+let postCloseConfirmTimer = null;
+const FIXED_PRE_TRIGGER_SEC = 1;
+
+function schedulePostCloseConfirmation(tf) {
+    if (postCloseConfirmTimer) {
+        clearTimeout(postCloseConfirmTimer);
+        postCloseConfirmTimer = null;
+    }
+    const sec = tfSeconds(tf);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const rem = sec - (nowSec % sec);
+    const confirmDelayMs = (rem + 1.5) * 1000;
+    postCloseConfirmTimer = setTimeout(() => {
+        postCloseConfirmTimer = null;
+        if (isAnalyzing) return;
+        if (!loadKey()) return;
+        analyzeNow({ isPostCloseConfirm: true });
+    }, confirmDelayMs);
+}
+
 function scheduleCandleCloseAuto(callback) {
     const tf = document.getElementById('tfSelect').value;
     const sec = tfSeconds(tf);
     const nowSec = Math.floor(Date.now() / 1000);
     const rem = sec - (nowSec % sec);
-    // Disparo fijo 1.5s antes del cierre de la vela en curso (compensación de latencia)
-    const targetSec = rem - 1.5;
-    const delayMs = (targetSec > 0.2 ? targetSec : (sec + rem - 1.5)) * 1000;
+    const targetSec = rem - FIXED_PRE_TRIGGER_SEC;
+    const delayMs = (targetSec > 0.2 ? targetSec : (sec + rem - FIXED_PRE_TRIGGER_SEC)) * 1000;
     return setTimeout(() => {
-        if (!autoTimer) return;
-        callback();
-        if (autoTimer) autoTimer = scheduleCandleCloseAuto(callback);
+        if (!autoTimer || !autoActive) return;
+        callback({ isPreTrigger: true, latencyOffset: FIXED_PRE_TRIGGER_SEC });
+        schedulePostCloseConfirmation(tf);
+        if (autoTimer && autoActive) autoTimer = scheduleCandleCloseAuto(callback);
     }, delayMs);
 }
-
 let evalTimer = null;
 let clockTimer = null;
 let deferredInstallPrompt = null;
@@ -44,7 +65,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v7.6';
+const APP_VERSION = 'v8.4';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -177,6 +198,30 @@ function checkMarketStatus(symbol) {
 }
 
 // --- AUDIO AUTOMÁTICO ---
+
+function playSignalAlert(signal) {
+    try {
+        unlockAudio();
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = audioCtx || new AC();
+        if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = signal === 'ESPERAR' ? 'triangle' : 'sine';
+        const freq = signal === 'COMPRA' ? 880 : (signal === 'VENTA' ? 520 : 660);
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.14, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.26);
+    } catch (e) {}
+}
+
 function unlockAudio() {
     try {
         if (!audioCtx) {
@@ -1040,11 +1085,18 @@ function analyzeWhenCandleCloses() {
     const bt = document.getElementById('btnAnalyzeText');
     const btn = document.getElementById('btnAnalyze');
     if (btn) btn.disabled = true;
-    const waitSec = rem > 1.5 ? Math.max(0.2, rem - 1.5) : 0.2;
-    if (bt) bt.textContent = `Esperando -1.5s (${Math.ceil(waitSec)}s)...`;
+    if (rem <= FIXED_PRE_TRIGGER_SEC + 0.4) {
+        if (bt) bt.textContent = 'Disparando (-1s)...';
+        analyzeNow({ isPreTrigger: true, latencyOffset: FIXED_PRE_TRIGGER_SEC });
+        schedulePostCloseConfirmation(tf);
+        return;
+    }
+    const waitSec = Math.max(0.2, rem - FIXED_PRE_TRIGGER_SEC);
+    if (bt) bt.textContent = `Esperando -1s (${Math.ceil(waitSec)}s)...`;
     armTimeout = setTimeout(() => {
         armTimeout = null;
-        analyzeNow();
+        analyzeNow({ isPreTrigger: true, latencyOffset: FIXED_PRE_TRIGGER_SEC });
+        schedulePostCloseConfirmation(tf);
     }, waitSec * 1000);
 }
 
@@ -1214,7 +1266,19 @@ window.addEventListener('DOMContentLoaded', () => {
         inp.type = inp.type === 'password' ? 'text' : 'password';
     });
 
-    document.getElementById('btnAnalyze').addEventListener('click', () => analyzeWhenCandleCloses());
+    document.getElementById('btnAnalyze').addEventListener('click', () => {
+        unlockAudio();
+        if (armTimeout && !autoActive && !isAnalyzing) {
+            clearTimeout(armTimeout);
+            armTimeout = null;
+            const btn = document.getElementById('btnAnalyze');
+            const bt = document.getElementById('btnAnalyzeText');
+            if (btn) btn.disabled = false;
+            if (bt) bt.textContent = 'Analizar vela actual';
+            return;
+        }
+        analyzeWhenCandleCloses();
+    });
     const btnPrePulse = document.getElementById('btnPrePulse');
     if (btnPrePulse) btnPrePulse.addEventListener('click', autoRefreshHistoricalPill);
     const btnCheckUpdate = document.getElementById('btnCheckUpdate');
@@ -1319,3 +1383,35 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     });
 });
+
+
+let manualWatchdogTimer = null;
+function releaseManualAnalyzeButton(reason = '') {
+    if (typeof armTimeout !== 'undefined' && armTimeout) {
+        clearTimeout(armTimeout);
+        armTimeout = null;
+    }
+    if (manualWatchdogTimer) {
+        clearTimeout(manualWatchdogTimer);
+        manualWatchdogTimer = null;
+    }
+    const btn = document.getElementById('btnAnalyze');
+    const bt = document.getElementById('btnAnalyzeText');
+    const isAuto = (typeof autoActive !== 'undefined' && autoActive);
+    const busy = (typeof isAnalyzing !== 'undefined' && isAnalyzing);
+    if (!btn) return;
+    if (isAuto) {
+        btn.disabled = true;
+        if (bt) bt.textContent = 'Bloqueado (Auto ON)';
+    } else if (!busy) {
+        btn.disabled = false;
+        if (bt) bt.textContent = 'Analizar vela actual';
+    }
+}
+function armManualWatchdog(ms = 25000) {
+    if (manualWatchdogTimer) clearTimeout(manualWatchdogTimer);
+    manualWatchdogTimer = setTimeout(() => {
+        if (typeof isAnalyzing !== 'undefined') isAnalyzing = false;
+        releaseManualAnalyzeButton('watchdog');
+    }, ms);
+}

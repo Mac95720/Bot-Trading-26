@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v66';
-const PREF_PAIR = 'fx_pulse_pair_v66';
-const PREF_TF = 'fx_pulse_tf_v66';
-const PREF_PREC = 'fx_pulse_prec_v66';
-const TRADES_KEY = 'fx_pulse_trades_v66';
+const STORAGE_KEY = 'fx_pulse_td_key_v67';
+const PREF_PAIR = 'fx_pulse_pair_v67';
+const PREF_TF = 'fx_pulse_tf_v67';
+const PREF_PREC = 'fx_pulse_prec_v67';
+const TRADES_KEY = 'fx_pulse_trades_v67';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -26,11 +26,12 @@ function scheduleCandleCloseAuto(callback) {
     const sec = tfSeconds(tf);
     const nowSec = Math.floor(Date.now() / 1000);
     const rem = sec - (nowSec % sec);
-    // Disparar 1 segundo antes del cierre de vela (mínimo 2s)
-    const delayMs = Math.max(2, rem) * 1000;
+    // Esperar hasta el cierre exacto de la vela en curso (+1.5s para que Twelve Data publique el cierre T)
+    const delayMs = (rem + 1.5) * 1000;
     return setTimeout(() => {
+        if (!autoTimer) return;
         callback();
-        autoTimer = scheduleCandleCloseAuto(callback);
+        if (autoTimer) autoTimer = scheduleCandleCloseAuto(callback);
     }, delayMs);
 }
 
@@ -43,7 +44,7 @@ let specPhase = 0;
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js?v=6.6').then(r => r.update()).catch(() => {});
+        navigator.serviceWorker.register('sw.js?v=6.7').then(r => r.update()).catch(() => {});
     });
 }
 
@@ -685,22 +686,19 @@ let armTimeout = null;
 let lastAutoRunTs = 0;
 
 function analyzeWhenCandleCloses() {
+    if (autoTimer) return; // Bloqueado mientras Auto está en ON
     const tf = document.getElementById('tfSelect').value;
     const sec = tfSeconds(tf);
     const rem = sec - (Math.floor(Date.now() / 1000) % sec);
     if (armTimeout) { clearTimeout(armTimeout); armTimeout = null; }
-    if (rem <= 2) {
-        analyzeNow();
-        return;
-    }
     const bt = document.getElementById('btnAnalyzeText');
     const btn = document.getElementById('btnAnalyze');
     if (btn) btn.disabled = true;
-    if (bt) bt.textContent = `Esperando cierre (${rem}s)...`;
+    if (bt) bt.textContent = `Esperando cierre T (${rem}s)...`;
     armTimeout = setTimeout(() => {
         armTimeout = null;
         analyzeNow();
-    }, rem * 1000);
+    }, (rem + 1.5) * 1000);
 }
 
 async function analyzeNow(keyOverride) {
@@ -805,9 +803,16 @@ async function analyzeNow(keyOverride) {
         setConnection('err', `❌ No se pudo conectar: ${msg}`);
         document.getElementById('chartEmpty').classList.remove('hide');
         document.getElementById('chartEmpty').textContent = `Error: ${msg}`;
-    } finally {
+        } finally {
         isAnalyzing = false;
-        btn.disabled = false; sp.classList.remove('show'); bt.textContent = 'Analizar vela actual';
+        sp.classList.remove('show');
+        if (autoTimer) {
+            btn.disabled = true;
+            bt.textContent = 'Bloqueado (Auto ON)';
+        } else {
+            btn.disabled = false;
+            bt.textContent = 'Analizar vela actual';
+        }
     }
 }
 
@@ -869,7 +874,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (precSel) {
         precSel.addEventListener('change', (e) => {
             try { localStorage.setItem(PREF_PREC, e.target.value); } catch (err) {}
-            if (autoTimer && loadKey()) analyzeNow();
+            // Manual estricto: no dispara al cambiar selectores
         });
     }
 
@@ -882,13 +887,13 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('pairSelect').addEventListener('change', (e) => {
         try { localStorage.setItem(PREF_PAIR, e.target.value); } catch (err) {}
         checkMarketStatus(e.target.value);
-        if (autoTimer && loadKey()) analyzeNow();
+        // Manual estricto: no dispara al cambiar selectores
     });
 
     document.getElementById('tfSelect').addEventListener('change', (e) => {
         try { localStorage.setItem(PREF_TF, e.target.value); } catch (err) {}
         startClock();
-        if (autoTimer && loadKey()) analyzeNow();
+        // Manual estricto: no dispara al cambiar selectores
     });
 
     document.getElementById('btnAuto').addEventListener('click', () => {
@@ -903,7 +908,7 @@ window.addEventListener('DOMContentLoaded', () => {
             autoTimer = scheduleCandleCloseAuto(() => { if (loadKey()) analyzeNow(); });
             btn.classList.add('on');
             btn.textContent = 'Auto cierre vela: ON';
-            if (autoTimer && loadKey()) analyzeNow();
+            // Manual estricto: no dispara al cambiar selectores
         }
     });
 

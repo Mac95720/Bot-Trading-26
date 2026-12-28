@@ -1,5 +1,6 @@
-# FX Signal Pulse v6.6 PRO
+# FX Signal Pulse v6.7 PRO
 
-- Temporalidades corregidas para **Twelve Data** (`1min`, `5min`, `15min`, `30min`, `45min`, `1h`, `2h`, `4h`, `8h`, `1day`, `1week`, `1month`), eliminando `2min` y `10min`.
-- **Contador de vela más grande** (`1.35rem`, bold) para mejor lectura en Android.
-- **Análisis solo bajo demanda:** ya no se dispara al abrir la app ni al deslizar/refrescar la pantalla (`overscroll-behavior-y: contain`); solo corre cuando pulsas **Analizar vela actual** o cuando tienes **Auto cierre vela: ON**.
+- **Modo 100% manual por defecto:** cambiar activo, temporalidad o precisión ya no dispara análisis.
+- **Bloqueo mutuo Auto / Manual:** al activar **Auto cierre vela: ON**, se cancela cualquier espera manual y se deshabilita **Analizar vela actual** hasta apagar Auto.
+- **Cierre real sincronizado:** tanto el modo automático como el manual esperan el cierre de la vela en formación más un margen de publicación (`rem + 1.5s`), sin disparar al instante de pulsar ON.
+- **Referencia T vs T+1:** registra el cierre de la vela `T` ya cerrada y evalúa contra el cierre de `T+1` ya cerrada.

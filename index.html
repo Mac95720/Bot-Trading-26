@@ -7,11 +7,11 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v6.5 PRO</title>
+    <title>FX Signal Pulse • v6.6 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=6.5">
+    <link rel="stylesheet" href="styles.css?v=6.6">
 </head>
 <body>
     <div class="app-shell">
@@ -22,7 +22,7 @@
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v6.5</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v6.6</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
@@ -116,16 +116,17 @@
                     <label for="tfSelect">Temporalidad</label>
                     <select id="tfSelect">
                         <option value="1min">1 min</option>
-                        <option value="2min">2 min</option>
                         <option value="5min" selected>5 min</option>
-                        <option value="10min">10 min</option>
                         <option value="15min">15 min</option>
                         <option value="30min">30 min</option>
                         <option value="45min">45 min</option>
                         <option value="1h">1 hora</option>
                         <option value="2h">2 horas</option>
                         <option value="4h">4 horas</option>
+                        <option value="8h">8 horas</option>
                         <option value="1day">1 día</option>
+                        <option value="1week">1 semana</option>
+                        <option value="1month">1 mes</option>
                     </select>
                 </div>
             </div>
@@ -275,6 +276,6 @@
         </section>
     </div>
 
-    <script src="app.js?v=6.5"></script>
+    <script src="app.js?v=6.6"></script>
 </body>
 </html>

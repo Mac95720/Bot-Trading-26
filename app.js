@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v65';
-const PREF_PAIR = 'fx_pulse_pair_v65';
-const PREF_TF = 'fx_pulse_tf_v65';
-const PREF_PREC = 'fx_pulse_prec_v65';
-const TRADES_KEY = 'fx_pulse_trades_v65';
+const STORAGE_KEY = 'fx_pulse_td_key_v66';
+const PREF_PAIR = 'fx_pulse_pair_v66';
+const PREF_TF = 'fx_pulse_tf_v66';
+const PREF_PREC = 'fx_pulse_prec_v66';
+const TRADES_KEY = 'fx_pulse_trades_v66';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -43,7 +43,7 @@ let specPhase = 0;
 
 if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js?v=6.5').then(r => r.update()).catch(() => {});
+        navigator.serviceWorker.register('sw.js?v=6.6').then(r => r.update()).catch(() => {});
     });
 }
 
@@ -227,9 +227,9 @@ function startSpectrum() {
 // --- RELOJ DE VELA ---
 function tfSeconds(tf) {
     return ({
-        '1min': 60, '2min': 120, '5min': 300, '10min': 600,
-        '15min': 900, '30min': 1800, '45min': 2700,
-        '1h': 3600, '2h': 7200, '4h': 14400, '1day': 86400
+        '1min': 60, '5min': 300, '15min': 900, '30min': 1800,
+        '45min': 2700, '1h': 3600, '2h': 7200, '4h': 14400,
+        '8h': 28800, '1day': 86400, '1week': 604800, '1month': 2592000
     })[tf] || 300;
 }
 
@@ -821,7 +821,12 @@ window.addEventListener('DOMContentLoaded', () => {
     const savedTf = (() => { try { return localStorage.getItem(PREF_TF); } catch (e) { return null; } })();
     const savedPrec = (() => { try { return localStorage.getItem(PREF_PREC); } catch (e) { return null; } })();
     if (savedPair) document.getElementById('pairSelect').value = savedPair;
-    if (savedTf) document.getElementById('tfSelect').value = savedTf;
+    const validTfs = ['1min', '5min', '15min', '30min', '45min', '1h', '2h', '4h', '8h', '1day', '1week', '1month'];
+    if (savedTf && validTfs.includes(savedTf)) {
+        document.getElementById('tfSelect').value = savedTf;
+    } else {
+        document.getElementById('tfSelect').value = '5min';
+    }
     if (savedPrec && document.getElementById('precisionSelect')) {
         document.getElementById('precisionSelect').value = savedPrec;
     }
@@ -833,7 +838,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const stored = loadKey();
     if (stored) {
         document.getElementById('apiKeyInput').value = stored;
-        analyzeNow(stored);
+        setConnection('ok', '✅ API Key guardada • Toca "Analizar vela actual" o activa "Auto cierre vela: ON".');
     }
 
     // Evaluador automático en segundo plano cada 45s para actualizar aciertos/fallos sin recargar
@@ -842,7 +847,11 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btnConnect').addEventListener('click', () => {
         const k = document.getElementById('apiKeyInput').value.trim();
         saveKey(k);
-        analyzeNow(k);
+        if (!k) {
+            setConnection('err', 'Falta tu API Key de Twelve Data.');
+            return;
+        }
+        setConnection('ok', '✅ API Key guardada • Toca "Analizar vela actual" o activa "Auto cierre vela: ON".');
     });
 
     document.getElementById('btnToggleKey').addEventListener('click', () => {
@@ -860,7 +869,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (precSel) {
         precSel.addEventListener('change', (e) => {
             try { localStorage.setItem(PREF_PREC, e.target.value); } catch (err) {}
-            if (loadKey()) analyzeNow();
+            if (autoTimer && loadKey()) analyzeNow();
         });
     }
 
@@ -873,13 +882,13 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('pairSelect').addEventListener('change', (e) => {
         try { localStorage.setItem(PREF_PAIR, e.target.value); } catch (err) {}
         checkMarketStatus(e.target.value);
-        if (loadKey()) analyzeNow();
+        if (autoTimer && loadKey()) analyzeNow();
     });
 
     document.getElementById('tfSelect').addEventListener('change', (e) => {
         try { localStorage.setItem(PREF_TF, e.target.value); } catch (err) {}
         startClock();
-        if (loadKey()) analyzeNow();
+        if (autoTimer && loadKey()) analyzeNow();
     });
 
     document.getElementById('btnAuto').addEventListener('click', () => {
@@ -894,7 +903,7 @@ window.addEventListener('DOMContentLoaded', () => {
             autoTimer = scheduleCandleCloseAuto(() => { if (loadKey()) analyzeNow(); });
             btn.classList.add('on');
             btn.textContent = 'Auto cierre vela: ON';
-            if (loadKey()) analyzeNow();
+            if (autoTimer && loadKey()) analyzeNow();
         }
     });
 

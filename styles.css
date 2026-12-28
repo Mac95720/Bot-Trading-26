@@ -241,3 +241,18 @@ body {
 }
 .btn-install:hover { background: rgba(56, 189, 248, 0.16); }
 .install-tip { font-size: 0.73rem; color: #cbd5e1; background: var(--bg); padding: 8px 10px; border-radius: 8px; line-height: 1.4; }
+
+
+/* v6.6: Contador de vela más grande para Android y bloqueo de pull-to-refresh */
+html, body {
+    overscroll-behavior-y: contain;
+}
+.timer-pill {
+    font-size: 1.35rem !important;
+    font-weight: 800 !important;
+    padding: 8px 16px !important;
+    min-width: 96px !important;
+    text-align: center !important;
+    letter-spacing: 0.04em !important;
+    line-height: 1.2 !important;
+}

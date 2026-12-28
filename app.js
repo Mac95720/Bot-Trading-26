@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v86';
-const PREF_PAIR = 'fx_pulse_pair_v86';
-const PREF_TF = 'fx_pulse_tf_v86';
-const PREF_PREC = 'fx_pulse_prec_v86';
-const TRADES_KEY = 'fx_pulse_trades_v86';
+const STORAGE_KEY = 'fx_pulse_td_key_v87';
+const PREF_PAIR = 'fx_pulse_pair_v87';
+const PREF_TF = 'fx_pulse_tf_v87';
+const PREF_PREC = 'fx_pulse_prec_v87';
+const TRADES_KEY = 'fx_pulse_trades_v87';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -65,7 +65,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v8.6';
+const APP_VERSION = 'v8.7';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -790,15 +790,33 @@ function evaluateCandles(candles) {
         score -= 15; reasons.push('Envolvente bajista.');
     }
 
+    let paSummary = 'Sin estructura clara';
+    if (window.FXPriceAction && typeof window.FXPriceAction.detectPriceActionPatterns === 'function') {
+        const pa = window.FXPriceAction.detectPriceActionPatterns(candles);
+        paSummary = pa.summary || paSummary;
+        if (pa.score !== 0) {
+            score += pa.score;
+            reasons.push(`Acción del precio: ${paSummary} (${pa.score > 0 ? '+' : ''}${pa.score}).`);
+        } else {
+            reasons.push('Acción del precio: sin patrón claro.');
+        }
+    }
+
     const precCfg = getPrecisionConfig();
     const thr = precCfg.threshold;
     let signal = 'ESPERAR';
     if (score >= thr) signal = 'COMPRA';
     else if (score <= -thr) signal = 'VENTA';
 
+    const rawConf = Math.min(100, Math.abs(score));
+    const displayConf = signal === 'ESPERAR'
+        ? Math.max(rawConf, Math.min(45, Math.round(Math.abs(score) * 0.8 + 8)))
+        : Math.max(rawConf, 55);
+
     return {
         signal,
-        confidence: Math.min(100, Math.abs(score)),
+        confidence: Math.min(100, displayConf),
+        paSummary,
         reasons,
         e9, e21,
         stats: {
@@ -1174,10 +1192,11 @@ async function analyzeNow(keyOverride) {
             specColor = '#f59e0b';
             document.getElementById('heroAction').textContent = 'ESPERAR';
             document.getElementById('heroDetail').textContent = isClosed
-                ? `Mercado real cerrado • solo OTC del bróker`
-                : `Sin confluencia suficiente en ${pair} (${tf})`;
+                ? `Mercado real cerrado • ${res.paSummary}`
+                : `Sin confluencia • ${res.paSummary}`;
         }
 
+        playSignalAlert(res.signal);
         playSignalSound(res.signal);
 
         document.getElementById('heroPrice').textContent = res.stats.price;
@@ -1371,6 +1390,8 @@ window.addEventListener('DOMContentLoaded', () => {
     });
 
 
+    const btnTestSound = document.getElementById('btnTestSound');
+    if (btnTestSound) btnTestSound.addEventListener('click', () => { unlockAudio(); playSignalAlert('COMPRA'); playSignalSound('COMPRA'); });
     const btnPanicReset = document.getElementById('btnPanicReset');
     if (btnPanicReset) {
         btnPanicReset.addEventListener('click', () => {

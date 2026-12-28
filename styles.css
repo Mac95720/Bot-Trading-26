@@ -562,3 +562,12 @@ html, body {
 .api-details {
     margin-bottom: 10px !important;
 }
+
+
+/* v7.7: Selector compacto de Precisión + Latencia (0 / 1,5 / 2 seg) */
+.prec-lat-grid {
+    display: grid;
+    grid-template-columns: 1fr 102px;
+    gap: 8px;
+    margin-bottom: 10px;
+}

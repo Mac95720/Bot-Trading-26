@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v76';
-const PREF_PAIR = 'fx_pulse_pair_v76';
-const PREF_TF = 'fx_pulse_tf_v76';
-const PREF_PREC = 'fx_pulse_prec_v76';
-const TRADES_KEY = 'fx_pulse_trades_v76';
+const STORAGE_KEY = 'fx_pulse_td_key_v78';
+const PREF_PAIR = 'fx_pulse_pair_v78';
+const PREF_TF = 'fx_pulse_tf_v78';
+const PREF_PREC = 'fx_pulse_prec_v78';
+const TRADES_KEY = 'fx_pulse_trades_v78';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -22,17 +22,61 @@ let analyser = null;
 let autoTimer = null;
 let autoActive = false;
 
+const LATENCY_KEY = 'fx_pulse_lat_v78';
+function getLatencyOffset() {
+    const el = document.getElementById('latencySelect');
+    const raw = el ? el.value : localStorage.getItem(LATENCY_KEY);
+    const val = parseFloat(raw);
+    if (val === 0 || val === 1.5 || val === 2) return val;
+    return 1.5;
+}
+function loadLatency() {
+    const el = document.getElementById('latencySelect');
+    if (!el) return;
+    const saved = localStorage.getItem(LATENCY_KEY);
+    if (saved === '0' || saved === '1.5' || saved === '2') {
+        el.value = saved;
+    } else {
+        el.value = '1.5';
+    }
+}
+
+let postCloseConfirmTimer = null;
+
+function schedulePostCloseConfirmation(tf, offsetSec) {
+    if (postCloseConfirmTimer) {
+        clearTimeout(postCloseConfirmTimer);
+        postCloseConfirmTimer = null;
+    }
+    if (!offsetSec || offsetSec <= 0) return;
+    const sec = tfSeconds(tf);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const rem = sec - (nowSec % sec);
+    // Confirmar tras el cierre real (+1.5s) para que la evaluación T -> T+1 use el cierre oficial
+    const confirmDelayMs = (rem + 1.5) * 1000;
+    postCloseConfirmTimer = setTimeout(() => {
+        postCloseConfirmTimer = null;
+        if (!loadKey()) return;
+        analyzeNow({ isPostCloseConfirm: true });
+    }, confirmDelayMs);
+}
+
 function scheduleCandleCloseAuto(callback) {
     const tf = document.getElementById('tfSelect').value;
     const sec = tfSeconds(tf);
     const nowSec = Math.floor(Date.now() / 1000);
     const rem = sec - (nowSec % sec);
-    // Disparo fijo 1.5s antes del cierre de la vela en curso (compensación de latencia)
-    const targetSec = rem - 1.5;
-    const delayMs = (targetSec > 0.2 ? targetSec : (sec + rem - 1.5)) * 1000;
+    // Disparo configurable (0 / 1,5 / 2s antes del cierre de la vela)
+    const offset = getLatencyOffset();
+    const targetSec = rem - offset;
+    const delayMs = (targetSec > 0.2 ? targetSec : (sec + rem - offset)) * 1000;
     return setTimeout(() => {
         if (!autoTimer) return;
-        callback();
+        const usedOffset = getLatencyOffset();
+        callback({ isPreTrigger: usedOffset > 0, latencyOffset: usedOffset });
+        if (usedOffset > 0) {
+            schedulePostCloseConfirmation(tf, usedOffset);
+        }
         if (autoTimer) autoTimer = scheduleCandleCloseAuto(callback);
     }, delayMs);
 }
@@ -44,7 +88,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v7.6';
+const APP_VERSION = 'v7.8';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -1040,11 +1084,14 @@ function analyzeWhenCandleCloses() {
     const bt = document.getElementById('btnAnalyzeText');
     const btn = document.getElementById('btnAnalyze');
     if (btn) btn.disabled = true;
-    const waitSec = rem > 1.5 ? Math.max(0.2, rem - 1.5) : 0.2;
-    if (bt) bt.textContent = `Esperando -1.5s (${Math.ceil(waitSec)}s)...`;
+    const offset = getLatencyOffset();
+    const waitSec = rem > offset ? Math.max(0.2, rem - offset) : 0.2;
+    const tag = offset === 0 ? '0s' : `-${String(offset).replace('.', ',')}s`;
+    if (bt) bt.textContent = `Esperando ${tag} (${Math.ceil(waitSec)}s)...`;
     armTimeout = setTimeout(() => {
         armTimeout = null;
-        analyzeNow();
+        analyzeNow({ isPreTrigger: offset > 0, latencyOffset: offset });
+        if (offset > 0) schedulePostCloseConfirmation(tf, offset);
     }, waitSec * 1000);
 }
 
@@ -1168,6 +1215,21 @@ async function analyzeNow(keyOverride) {
 
 // --- EVENTOS ---
 window.addEventListener('DOMContentLoaded', () => {
+    loadLatency();
+    const latEl = document.getElementById('latencySelect');
+    if (latEl) {
+        latEl.addEventListener('change', () => {
+            localStorage.setItem(LATENCY_KEY, latEl.value);
+            if (autoActive && autoTimer) {
+                clearTimeout(autoTimer);
+                clearInterval(autoTimer);
+                autoTimer = scheduleCandleCloseAuto((opts) => {
+                    if (!autoActive) return;
+                    if (loadKey()) analyzeNow(opts);
+                });
+            }
+        });
+    }
     startSpectrum();
     renderPerformance();
     checkMarketStatus();

@@ -1,5 +1,5 @@
 /**
- * FX Signal Pulse v8.5 PRO — Motor complementario de Acción del Precio y Velas
+ * FX Signal Pulse v8.6 PRO — Motor complementario de Acción del Precio y Velas
  * Detecta martillos, envolventes, doble techo/piso, testeo S/R y HCH / HCH invertido.
  */
 (function (global) {

@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v85';
-const PREF_PAIR = 'fx_pulse_pair_v85';
-const PREF_TF = 'fx_pulse_tf_v85';
-const PREF_PREC = 'fx_pulse_prec_v85';
-const TRADES_KEY = 'fx_pulse_trades_v85';
+const STORAGE_KEY = 'fx_pulse_td_key_v86';
+const PREF_PAIR = 'fx_pulse_pair_v86';
+const PREF_TF = 'fx_pulse_tf_v86';
+const PREF_PREC = 'fx_pulse_prec_v86';
+const TRADES_KEY = 'fx_pulse_trades_v86';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -65,7 +65,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v8.5';
+const APP_VERSION = 'v8.6';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -1349,13 +1349,11 @@ window.addEventListener('DOMContentLoaded', () => {
                 clearInterval(autoTimer);
                 autoTimer = null;
             }
-            autoActive = false;
+            if (postCloseConfirmTimer) { clearTimeout(postCloseConfirmTimer); postCloseConfirmTimer = null; }
+            autoActive = false; isAnalyzing = false;
             btn.classList.remove('on');
-            btn.textContent = 'Auto cierre vela: OFF';
-            if (btnAnalyze && !isAnalyzing) {
-                btnAnalyze.disabled = false;
-                if (btnAnalyzeText) btnAnalyzeText.textContent = 'Analizar vela actual';
-            }
+            btn.textContent = 'Auto cierre vela (1m): OFF';
+            releaseManualAnalyzeButton('auto-off', false);
         } else {
             if (armTimeout) { clearTimeout(armTimeout); armTimeout = null; }
             autoActive = true;
@@ -1372,6 +1370,16 @@ window.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+
+    const btnPanicReset = document.getElementById('btnPanicReset');
+    if (btnPanicReset) {
+        btnPanicReset.addEventListener('click', () => {
+            releaseManualAnalyzeButton('panic-reset', true);
+            const lastUpd = document.getElementById('lastUpdate');
+            if (lastUpd) lastUpd.textContent = 'Botón y Auto reseteados';
+        });
+    }
+
     document.getElementById('btnInstallApp').addEventListener('click', async () => {
         const tip = document.getElementById('installTip');
         if (deferredInstallPrompt) {
@@ -1386,25 +1394,33 @@ window.addEventListener('DOMContentLoaded', () => {
 
 
 let manualWatchdogTimer = null;
-function releaseManualAnalyzeButton(reason = '') {
-    if (typeof armTimeout !== 'undefined' && armTimeout) {
-        clearTimeout(armTimeout);
-        armTimeout = null;
+function releaseManualAnalyzeButton(reason = '', force = false) {
+    if (force) {
+        if (typeof autoTimer !== 'undefined' && autoTimer) {
+            clearTimeout(autoTimer); clearInterval(autoTimer); autoTimer = null;
+        }
+        if (typeof postCloseConfirmTimer !== 'undefined' && postCloseConfirmTimer) {
+            clearTimeout(postCloseConfirmTimer); postCloseConfirmTimer = null;
+        }
+        autoActive = false; isAnalyzing = false;
+        const autoBtn = document.getElementById('btnAuto');
+        if (autoBtn) { autoBtn.classList.remove('on'); autoBtn.textContent = 'Auto cierre vela (1m): OFF'; }
     }
-    if (manualWatchdogTimer) {
-        clearTimeout(manualWatchdogTimer);
-        manualWatchdogTimer = null;
-    }
+    if (typeof armTimeout !== 'undefined' && armTimeout) { clearTimeout(armTimeout); armTimeout = null; }
+    if (manualWatchdogTimer) { clearTimeout(manualWatchdogTimer); manualWatchdogTimer = null; }
     const btn = document.getElementById('btnAnalyze');
     const bt = document.getElementById('btnAnalyzeText');
-    const isAuto = (typeof autoActive !== 'undefined' && autoActive);
-    const busy = (typeof isAnalyzing !== 'undefined' && isAnalyzing);
+    const sp = document.getElementById('btnSpinner');
+    if (sp) sp.classList.remove('show');
+    const isAuto = force ? false : (typeof autoActive !== 'undefined' && autoActive);
+    const busy = force ? false : (typeof isAnalyzing !== 'undefined' && isAnalyzing);
     if (!btn) return;
     if (isAuto) {
         btn.disabled = true;
         if (bt) bt.textContent = 'Bloqueado (Auto ON)';
-    } else if (!busy) {
+    } else if (!busy || force) {
         btn.disabled = false;
+        btn.removeAttribute('disabled');
         if (bt) bt.textContent = 'Analizar vela actual';
     }
 }

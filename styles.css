@@ -585,3 +585,12 @@ html, body {
     color: #e2e8f0;
     font-weight: 700;
 }
+
+.analyze-action-row { display: flex; gap: 8px; align-items: stretch; }
+.analyze-action-row .btn-primary { flex: 1 1 auto; min-width: 0; }
+.btn-panic-reset {
+    flex: 0 0 auto; padding: 0 14px; border-radius: 12px;
+    border: 1px solid rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.14);
+    color: #fbbf24; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
+}
+.btn-panic-reset:active { transform: scale(0.97); background: rgba(245, 158, 11, 0.28); }

@@ -1,4 +1,6 @@
-# FX Signal Pulse v7.3 PRO
+# FX Signal Pulse v7.4 PRO
 
-- **Corregido el recuadro vacío en el tablero principal:** se eliminó el canvas sin contenido que aparecía arriba y se colocó ahí el analizador dinámico (`#spectrum`).
-- **Análisis histórico `T+1` movido a la parte inferior del tablero principal:** ocupa el lugar anterior del analizador para predecir el comportamiento de la vela futura, manteniéndose auto-actualizable cada 15s.
+- **API Key movida abajo:** el desplegable `API Key de Twelve Data (configuración inicial)` ahora está justo antes de la tarjeta de instalación de la app, liberando espacio en la pantalla principal.
+- **Fila redundante eliminada:** se quitó el texto `Pronóstico activo` y la píldora superior del analizador dinámico.
+- **Confluencia Institucional más legible:** se agrandó la fuente de la etiqueta y del porcentaje (`#heroScore`).
+- **Vista compacta sin scroll:** al bajar el bloque de la API y compactar márgenes internos, los 3 cuadros de **ACIERTOS / FALLOS / PENDIENTES** quedan visibles en pantalla junto al reloj.

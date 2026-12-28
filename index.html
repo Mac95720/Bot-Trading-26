@@ -7,11 +7,11 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v7.3 PRO</title>
+    <title>FX Signal Pulse • v7.4 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=7.3">
+    <link rel="stylesheet" href="styles.css?v=7.4">
 </head>
 <body>
     <div class="app-shell">
@@ -22,7 +22,7 @@
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v7.3</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v7.4</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
@@ -30,26 +30,7 @@
         </header>
 
         <!-- PANEL DE CONEXIÓN / API KEY -->
-        <details class="api-details">
-<summary class="api-summary">🔑 API Key de Twelve Data (configuración inicial)</summary>
-<section class="panel api-panel" id="apiPanel">
-            <div class="api-row">
-                <input
-                    type="password"
-                    id="apiKeyInput"
-                    class="api-input"
-                    placeholder="Pega tu API Key de Twelve Data"
-                    autocomplete="off"
-                    spellcheck="false"
-                >
-                <button type="button" id="btnToggleKey" class="icon-btn" aria-label="Mostrar clave">👁</button>
-                <button type="button" id="btnConnect" class="btn-connect">Conectar</button>
-            </div>
-            <div class="conn-banner" id="connBanner">
-                Ingresa tu clave de Twelve Data y toca <strong>Conectar</strong>.
-            </div>
-        </section>
-</details>
+        
 
         <!-- PANTALLA PRINCIPAL DE SEÑAL (SIEMPRE VISIBLE SIN SCROLL) -->
         <main class="signal-hero state-idle" id="signalHero">
@@ -64,10 +45,6 @@
             <div class="hero-action" id="heroAction">ESPERAR</div>
             <div class="hero-detail" id="heroDetail">Toca "Analizar vela actual" para obtener la señal</div>
             <div class="spectrum-inline-wrap" id="spectrumSection">
-                <div class="spectrum-inline-head">
-                    <span class="spectrum-sub" id="spectrumModeLabel">Espectro sincronizado al tablero</span>
-                    <span class="spectrum-badge" id="spectrumBadge">NEUTRO</span>
-                </div>
                 <canvas id="spectrum" width="600" height="44" aria-label="Analizador dinámico"></canvas>
             </div>
 
@@ -281,7 +258,28 @@
         
         
 
-<section class="panel install-panel" id="installPanel">
+<details class="api-details">
+<summary class="api-summary">🔑 API Key de Twelve Data (configuración inicial)</summary>
+<section class="panel api-panel" id="apiPanel">
+            <div class="api-row">
+                <input
+                    type="password"
+                    id="apiKeyInput"
+                    class="api-input"
+                    placeholder="Pega tu API Key de Twelve Data"
+                    autocomplete="off"
+                    spellcheck="false"
+                >
+                <button type="button" id="btnToggleKey" class="icon-btn" aria-label="Mostrar clave">👁</button>
+                <button type="button" id="btnConnect" class="btn-connect">Conectar</button>
+            </div>
+            <div class="conn-banner" id="connBanner">
+                Ingresa tu clave de Twelve Data y toca <strong>Conectar</strong>.
+            </div>
+        </section>
+</details>
+
+        <section class="panel install-panel" id="installPanel">
             <div class="install-head">
                 <span class="install-title">📲 Instalar en tu Android</span>
                 <span class="install-sub" id="installStatus">Úsala como app en pantalla completa</span>
@@ -291,7 +289,7 @@
                 <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
             </div>
             <div class="version-check-row">
-                <span id="versionStatusText" class="version-status-text">Versión instalada: v7.3</span>
+                <span id="versionStatusText" class="version-status-text">Versión instalada: v7.4</span>
                 <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Verificar versión</button>
             </div>
             <div class="uninstall-tip" id="uninstallTip" hidden>
@@ -306,6 +304,6 @@
         </section>
     </div>
 
-    <script src="app.js?v=7.3"></script>
+    <script src="app.js?v=7.4"></script>
 </body>
 </html>

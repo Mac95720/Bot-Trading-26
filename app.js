@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v73';
-const PREF_PAIR = 'fx_pulse_pair_v73';
-const PREF_TF = 'fx_pulse_tf_v73';
-const PREF_PREC = 'fx_pulse_prec_v73';
-const TRADES_KEY = 'fx_pulse_trades_v73';
+const STORAGE_KEY = 'fx_pulse_td_key_v74';
+const PREF_PAIR = 'fx_pulse_pair_v74';
+const PREF_TF = 'fx_pulse_tf_v74';
+const PREF_PREC = 'fx_pulse_prec_v74';
+const TRADES_KEY = 'fx_pulse_trades_v74';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -42,7 +42,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v7.3';
+const APP_VERSION = 'v7.4';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {

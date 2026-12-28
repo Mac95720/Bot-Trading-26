@@ -518,3 +518,47 @@ html, body {
     width: 100%;
     justify-content: space-between;
 }
+
+
+/* v7.4: Fuente más grande en Confluencia Institucional + vista compacta para ver Aciertos/Fallos/Pendientes sin scroll */
+.meter-head {
+    font-size: 0.98rem !important;
+    font-weight: 800 !important;
+    color: #f1f5f9 !important;
+    margin-bottom: 6px !important;
+}
+#heroScore {
+    font-size: 1.05rem !important;
+    font-weight: 900 !important;
+    color: #38bdf8 !important;
+}
+.signal-hero {
+    padding: 12px 14px !important;
+    margin-bottom: 10px !important;
+}
+.hero-action {
+    margin: 2px 0 !important;
+}
+.controls-panel {
+    padding: 12px 14px !important;
+    margin-bottom: 10px !important;
+}
+.select-grid {
+    margin-bottom: 8px !important;
+}
+.spectrum-inline-wrap {
+    margin: 6px 0 4px !important;
+}
+.spectrum-inline-wrap #spectrum {
+    height: 36px !important;
+}
+.pre-signal-hero-bottom {
+    margin: 8px auto 0 !important;
+    padding: 4px 10px !important;
+}
+.stats-panel, .perf-panel {
+    padding: 10px 12px !important;
+}
+.api-details {
+    margin-bottom: 10px !important;
+}

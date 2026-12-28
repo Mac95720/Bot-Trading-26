@@ -1,5 +1,4 @@
-# FX Signal Pulse v8.2 PRO
+# FX Signal Pulse v8.1 PRO
 
-- **Latencia fija de predicción (-1s):** tanto el modo automático como el disparo manual al cierre anticipan la señal 1 segundo antes del cierre de la vela para entrar a tiempo en el broker del PC.
-- **Confirmación post-cierre para estadística:** tras el cierre real (`rem + 1.5s`) se ejecuta una confirmación automática para mantener la consistencia de la evaluación `T -> T+1`.
-- **Créditos visibles:** FX Signal Pulse v8.2 PRO • Autor: Marco Carvacho E. • Diseñado con Gemini, GitHub y Twelve Data.
+- **Sin latencia / cierre estricto:** se eliminó el selector de latencia y el pre-disparo anticipado. Tanto el modo automático como el manual esperan el cierre real de la vela (`rem + 1.5s`) para que la estadística `T -> T+1` sea consistente.
+- **Créditos en pantalla de inicio:** muestra `FX Signal Pulse v8.1 PRO`, autor `Marco Carvacho E.` y que está diseñado con `Gemini`, `GitHub` y `Twelve Data`.

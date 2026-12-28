@@ -1,6 +1,4 @@
-# FX Signal Pulse v7.2 PRO
+# FX Signal Pulse v7.3 PRO
 
-- **Sin termómetro de presión:** eliminado del panel principal para una vista más limpia.
-- **Botones restaurados:** análisis manual y automático vuelven a su posición original.
-- **Posiciones intercambiadas:** el analizador de espectro pasa arriba (dentro del tablero principal) y la preseñal histórica `T+1` pasa abajo.
-- **Preseñal 100% automática cada 15s:** sincronizada con el reloj (segundos `:00`, `:15`, `:30`, `:45`), sin botón de refresco manual.
+- **Corregido el recuadro vacío en el tablero principal:** se eliminó el canvas sin contenido que aparecía arriba y se colocó ahí el analizador dinámico (`#spectrum`).
+- **Análisis histórico `T+1` movido a la parte inferior del tablero principal:** ocupa el lugar anterior del analizador para predecir el comportamiento de la vela futura, manteniéndose auto-actualizable cada 15s.

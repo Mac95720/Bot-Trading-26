@@ -7,11 +7,11 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v7.2 PRO</title>
+    <title>FX Signal Pulse • v7.3 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=7.2">
+    <link rel="stylesheet" href="styles.css?v=7.3">
 </head>
 <body>
     <div class="app-shell">
@@ -22,7 +22,7 @@
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v7.2</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v7.3</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
@@ -68,7 +68,7 @@
                     <span class="spectrum-sub" id="spectrumModeLabel">Espectro sincronizado al tablero</span>
                     <span class="spectrum-badge" id="spectrumBadge">NEUTRO</span>
                 </div>
-                <canvas id="spectrumCanvas" width="640" height="84" aria-label="Analizador dinámico de espectro"></canvas>
+                <canvas id="spectrum" width="600" height="44" aria-label="Analizador dinámico"></canvas>
             </div>
 
             <div class="meter-wrap">
@@ -81,7 +81,11 @@
                 </div>
             </div>
 
-            <canvas id="spectrum" width="600" height="40"></canvas>
+            <div class="pre-signal-bar pre-signal-hero-bottom" id="preSignalBar" title="Análisis histórico T+1 (auto-actualizable cada 15s, sincronizado al reloj)">
+                <span class="pre-dot" id="preDot"></span>
+                <span id="preSignalText">Histórico T+1: —</span>
+                <span class="pre-auto-tag">auto 15s</span>
+            </div>
         </main>
 
         <!-- CONTROLES RÁPIDOS (JUSTO DEBAJO DE LA SEÑAL) -->
@@ -275,13 +279,7 @@
 
         <!-- INSTALAR APP EN ANDROID (AL FINAL) -->
         
-        <section class="card pre-signal-section" id="preSignalSection">
-            <div class="pre-signal-bar pre-signal-card-inner" id="preSignalBar" title="Pronóstico histórico T+1 (auto-actualizable cada 15s, sincronizado al reloj)">
-                <span class="pre-dot" id="preDot"></span>
-                <span id="preSignalText">Histórico T+1: —</span>
-                <span class="pre-auto-tag">auto 15s</span>
-            </div>
-        </section>
+        
 
 <section class="panel install-panel" id="installPanel">
             <div class="install-head">
@@ -293,7 +291,7 @@
                 <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
             </div>
             <div class="version-check-row">
-                <span id="versionStatusText" class="version-status-text">Versión instalada: v7.2</span>
+                <span id="versionStatusText" class="version-status-text">Versión instalada: v7.3</span>
                 <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Verificar versión</button>
             </div>
             <div class="uninstall-tip" id="uninstallTip" hidden>
@@ -308,6 +306,6 @@
         </section>
     </div>
 
-    <script src="app.js?v=7.2"></script>
+    <script src="app.js?v=7.3"></script>
 </body>
 </html>

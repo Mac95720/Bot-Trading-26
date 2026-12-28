@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v88';
-const PREF_PAIR = 'fx_pulse_pair_v88';
-const PREF_TF = 'fx_pulse_tf_v88';
-const PREF_PREC = 'fx_pulse_prec_v88';
-const TRADES_KEY = 'fx_pulse_trades_v88';
+const STORAGE_KEY = 'fx_pulse_td_key_v89';
+const PREF_PAIR = 'fx_pulse_pair_v89';
+const PREF_TF = 'fx_pulse_tf_v89';
+const PREF_PREC = 'fx_pulse_prec_v89';
+const TRADES_KEY = 'fx_pulse_trades_v89';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -65,7 +65,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v8.8';
+const APP_VERSION = 'v8.9';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -1123,7 +1123,7 @@ function analyzeWhenCandleCloses() {
 async function analyzeNow(keyOverride) {
     if (isAnalyzing) return;
     isAnalyzing = true;
-    const key = (keyOverride !== undefined ? keyOverride : document.getElementById('apiKeyInput').value).trim();
+    const key = (typeof keyOverride === 'string' && keyOverride.trim() ? keyOverride : (loadKey() || document.getElementById('apiKeyInput').value || '')).trim();
     const pair = document.getElementById('pairSelect').value;
     const tf = document.getElementById('tfSelect').value;
 
@@ -1224,6 +1224,7 @@ async function analyzeNow(keyOverride) {
             ? 'Tiempo de espera agotado (revisa tu internet).'
             : err.message;
         setConnection('err', `❌ No se pudo conectar: ${msg}`);
+        document.getElementById('heroDetail').textContent = `Error: ${msg}`;
         document.getElementById('chartEmpty').classList.remove('hide');
         document.getElementById('chartEmpty').textContent = `Error: ${msg}`;
         } finally {

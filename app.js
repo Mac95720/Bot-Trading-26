@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v75';
-const PREF_PAIR = 'fx_pulse_pair_v75';
-const PREF_TF = 'fx_pulse_tf_v75';
-const PREF_PREC = 'fx_pulse_prec_v75';
-const TRADES_KEY = 'fx_pulse_trades_v75';
+const STORAGE_KEY = 'fx_pulse_td_key_v76';
+const PREF_PAIR = 'fx_pulse_pair_v76';
+const PREF_TF = 'fx_pulse_tf_v76';
+const PREF_PREC = 'fx_pulse_prec_v76';
+const TRADES_KEY = 'fx_pulse_trades_v76';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -27,8 +27,9 @@ function scheduleCandleCloseAuto(callback) {
     const sec = tfSeconds(tf);
     const nowSec = Math.floor(Date.now() / 1000);
     const rem = sec - (nowSec % sec);
-    // Esperar hasta el cierre exacto de la vela en curso (+1.5s para que Twelve Data publique el cierre T)
-    const delayMs = (rem + 1.5) * 1000;
+    // Disparo fijo 1.5s antes del cierre de la vela en curso (compensación de latencia)
+    const targetSec = rem - 1.5;
+    const delayMs = (targetSec > 0.2 ? targetSec : (sec + rem - 1.5)) * 1000;
     return setTimeout(() => {
         if (!autoTimer) return;
         callback();
@@ -43,7 +44,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v7.5';
+const APP_VERSION = 'v7.6';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -1039,11 +1040,12 @@ function analyzeWhenCandleCloses() {
     const bt = document.getElementById('btnAnalyzeText');
     const btn = document.getElementById('btnAnalyze');
     if (btn) btn.disabled = true;
-    if (bt) bt.textContent = `Esperando cierre T (${rem}s)...`;
+    const waitSec = rem > 1.5 ? Math.max(0.2, rem - 1.5) : 0.2;
+    if (bt) bt.textContent = `Esperando -1.5s (${Math.ceil(waitSec)}s)...`;
     armTimeout = setTimeout(() => {
         armTimeout = null;
         analyzeNow();
-    }, (rem + 1.5) * 1000);
+    }, waitSec * 1000);
 }
 
 async function analyzeNow(keyOverride) {

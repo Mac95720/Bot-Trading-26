@@ -1,6 +1,5 @@
-# FX Signal Pulse v6.7 PRO
+# FX Signal Pulse v6.8 PRO
 
-- **Modo 100% manual por defecto:** cambiar activo, temporalidad o precisión ya no dispara análisis.
-- **Bloqueo mutuo Auto / Manual:** al activar **Auto cierre vela: ON**, se cancela cualquier espera manual y se deshabilita **Analizar vela actual** hasta apagar Auto.
-- **Cierre real sincronizado:** tanto el modo automático como el manual esperan el cierre de la vela en formación más un margen de publicación (`rem + 1.5s`), sin disparar al instante de pulsar ON.
-- **Referencia T vs T+1:** registra el cierre de la vela `T` ya cerrada y evalúa contra el cierre de `T+1` ya cerrada.
+- **Pre-señal anticipada (no contable):** píldora compacta dentro del Hero (`Pre-señal: ▲/▼/•`) que evalúa la vela en formación con el mismo motor institucional sin alterar historial ni *winrate*, con botón `↻` de refresco manual.
+- **Actualización de versión sin desinstalar:** `sw.js` ahora usa *network-first* para HTML y `sw.js`, `skipWaiting()` + `clients.claim()`, y un botón **`↻ v6.8`** para verificar y aplicar nuevas versiones en Android sin perder API Key ni historial.
+- **Mantiene todo lo de v6.7:** modo 100% manual por defecto, bloqueo mutuo Auto/Manual, cierre real sincronizado (`rem + 1.5s`), temporalidades válidas de Twelve Data, reloj ampliado y bitácora OTC separada.

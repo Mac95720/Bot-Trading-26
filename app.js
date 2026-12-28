@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v67';
-const PREF_PAIR = 'fx_pulse_pair_v67';
-const PREF_TF = 'fx_pulse_tf_v67';
-const PREF_PREC = 'fx_pulse_prec_v67';
-const TRADES_KEY = 'fx_pulse_trades_v67';
+const STORAGE_KEY = 'fx_pulse_td_key_v68';
+const PREF_PAIR = 'fx_pulse_pair_v68';
+const PREF_TF = 'fx_pulse_tf_v68';
+const PREF_PREC = 'fx_pulse_prec_v68';
+const TRADES_KEY = 'fx_pulse_trades_v68';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -42,9 +42,49 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
+const APP_VERSION = 'v6.8';
+let swRegistration = null;
+
+async function checkForAppUpdate(manual = false) {
+    const btn = document.getElementById('btnCheckUpdate');
+    if (!('serviceWorker' in navigator) || !swRegistration) return;
+    try {
+        await swRegistration.update();
+        const res = await fetch(`./sw.js?t=${Date.now()}`, { cache: 'no-store' });
+        const txt = await res.text();
+        const remoteMatch = txt.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
+        const remoteVer = remoteMatch ? remoteMatch[1].replace('fx-signal-pulse-', '') : null;
+
+        if (swRegistration.waiting) {
+            swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+            return;
+        }
+        if (btn && manual) {
+            btn.textContent = remoteVer && remoteVer !== APP_VERSION
+                ? `↻ ${remoteVer}...`
+                : `✓ ${APP_VERSION}`;
+            setTimeout(() => { if (btn) btn.textContent = `↻ ${APP_VERSION}`; }, 2500);
+        }
+    } catch (e) {
+        if (btn && manual) {
+            btn.textContent = `! ${APP_VERSION}`;
+            setTimeout(() => { if (btn) btn.textContent = `↻ ${APP_VERSION}`; }, 2500);
+        }
+    }
+}
+
 if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js?v=6.7').then(r => r.update()).catch(() => {});
+    window.addEventListener('load', async () => {
+        try {
+            swRegistration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!window.__reloadingForSw) {
+                    window.__reloadingForSw = true;
+                    window.location.reload();
+                }
+            });
+            checkForAppUpdate(false);
+        } catch (e) {}
     });
 }
 
@@ -336,6 +376,56 @@ function adx(candles, period = 14) {
     const minusDI = (minusDM / (trSum || 1e-9)) * 100;
     const dx = (Math.abs(plusDI - minusDI) / (plusDI + minusDI || 1e-9)) * 100;
     return { value: dx, plusDI, minusDI };
+}
+
+
+// --- PRE-SEÑAL INFORMATIVA EN CURSO (NO AFECTA ESTADÍSTICAS) ---
+function updatePreSignalUI(candles) {
+    const bar = document.getElementById('preSignalBar');
+    const txt = document.getElementById('preSignalText');
+    if (!bar || !txt || !Array.isArray(candles) || candles.length < 30) return;
+
+    const preview = evaluateCandles(candles);
+    bar.className = 'pre-signal-bar';
+
+    if (preview.signal === 'COMPRA') {
+        bar.classList.add('pre-buy');
+        txt.textContent = `Pre-señal: ▲ ALCISTA (${preview.confidence}%)`;
+    } else if (preview.signal === 'VENTA') {
+        bar.classList.add('pre-sell');
+        txt.textContent = `Pre-señal: ▼ BAJISTA (${preview.confidence}%)`;
+    } else {
+        txt.textContent = `Pre-señal: • NEUTRO (${preview.confidence}%)`;
+    }
+}
+
+async function fetchPrePulseOnly() {
+    if (isAnalyzing) return;
+    const key = loadKey();
+    const pair = document.getElementById('pairSelect').value;
+    const tf = document.getElementById('tfSelect').value;
+    const txt = document.getElementById('preSignalText');
+    if (!key) {
+        if (txt) txt.textContent = 'Pre-señal: falta API Key';
+        return;
+    }
+    if (txt) txt.textContent = 'Pre-señal: leyendo...';
+    try {
+        const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=${encodeURIComponent(tf)}&outputsize=65&apikey=${encodeURIComponent(key)}&_ts=${Date.now()}`;
+        const data = await fetchWithTimeout(url, 10000);
+        if (Array.isArray(data.values) && data.values.length >= 30) {
+            const candles = [...data.values].reverse().map(v => ({
+                time: v.datetime,
+                open: parseFloat(v.open),
+                high: parseFloat(v.high),
+                low: parseFloat(v.low),
+                close: parseFloat(v.close)
+            }));
+            updatePreSignalUI(candles);
+        }
+    } catch (e) {
+        if (txt) txt.textContent = 'Pre-señal: sin respuesta';
+    }
 }
 
 function evaluateCandles(candles) {
@@ -744,6 +834,7 @@ async function analyzeNow(keyOverride) {
 
         evaluatePendingTrades(pair, tf, candles);
         const res = evaluateCandles(candles);
+        updatePreSignalUI(candles);
 
         // Referencia = cierre de la vela actual (T) para comparar contra cierre de la vela siguiente (T+1)
                 const closedRefCandle = candles.length >= 2 ? candles[candles.length - 2] : candles[candles.length - 1];
@@ -865,6 +956,10 @@ window.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('btnAnalyze').addEventListener('click', () => analyzeWhenCandleCloses());
+    const btnPrePulse = document.getElementById('btnPrePulse');
+    if (btnPrePulse) btnPrePulse.addEventListener('click', fetchPrePulseOnly);
+    const btnCheckUpdate = document.getElementById('btnCheckUpdate');
+    if (btnCheckUpdate) btnCheckUpdate.addEventListener('click', () => checkForAppUpdate(true));
     const btnOtcWin = document.getElementById('btnOtcWin');
     const btnOtcLoss = document.getElementById('btnOtcLoss');
     if (btnOtcWin) btnOtcWin.addEventListener('click', () => markLastOtcResult('ACIERTO'));

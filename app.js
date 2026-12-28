@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v80';
-const PREF_PAIR = 'fx_pulse_pair_v80';
-const PREF_TF = 'fx_pulse_tf_v80';
-const PREF_PREC = 'fx_pulse_prec_v80';
-const TRADES_KEY = 'fx_pulse_trades_v80';
+const STORAGE_KEY = 'fx_pulse_td_key_v81';
+const PREF_PAIR = 'fx_pulse_pair_v81';
+const PREF_TF = 'fx_pulse_tf_v81';
+const PREF_PREC = 'fx_pulse_prec_v81';
+const TRADES_KEY = 'fx_pulse_trades_v81';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -22,67 +22,20 @@ let analyser = null;
 let autoTimer = null;
 let autoActive = false;
 
-const LATENCY_KEY = 'fx_pulse_lat_v80';
-const VALID_LATENCIES = ['0', '0.5', '1', '1.5', '2'];
-function getLatencyOffset() {
-    const el = document.getElementById('latencySelect');
-    const raw = el ? el.value : localStorage.getItem(LATENCY_KEY);
-    const val = parseFloat(raw);
-    if (VALID_LATENCIES.includes(String(val))) return val;
-    return 1.5;
-}
-function loadLatency() {
-    const el = document.getElementById('latencySelect');
-    if (!el) return;
-    const saved = localStorage.getItem(LATENCY_KEY);
-    if (saved && VALID_LATENCIES.includes(saved)) {
-        el.value = saved;
-    } else {
-        el.value = '1.5';
-    }
-}
 
-let postCloseConfirmTimer = null;
-
-function schedulePostCloseConfirmation(tf, offsetSec) {
-    if (postCloseConfirmTimer) {
-        clearTimeout(postCloseConfirmTimer);
-        postCloseConfirmTimer = null;
-    }
-    if (!offsetSec || offsetSec <= 0) return;
-    const sec = tfSeconds(tf);
-    const nowSec = Math.floor(Date.now() / 1000);
-    const rem = sec - (nowSec % sec);
-    // Confirmar tras el cierre real (+1.5s) para que la evaluación T -> T+1 use el cierre oficial
-    const confirmDelayMs = (rem + 1.5) * 1000;
-    postCloseConfirmTimer = setTimeout(() => {
-        postCloseConfirmTimer = null;
-        if (isAnalyzing) return;
-        if (!loadKey()) return;
-        analyzeNow({ isPostCloseConfirm: true });
-    }, confirmDelayMs);
-}
 
 function scheduleCandleCloseAuto(callback) {
     const tf = document.getElementById('tfSelect').value;
     const sec = tfSeconds(tf);
     const nowSec = Math.floor(Date.now() / 1000);
     const rem = sec - (nowSec % sec);
-    // Disparo configurable (0 / 1,5 / 2s antes del cierre de la vela)
-    const offset = getLatencyOffset();
-    const targetSec = rem - offset;
-    const delayMs = (targetSec > 0.2 ? targetSec : (sec + rem - offset)) * 1000;
+    const delayMs = (rem + 1.5) * 1000;
     return setTimeout(() => {
-        if (!autoTimer) return;
-        const usedOffset = getLatencyOffset();
-        callback({ isPreTrigger: usedOffset > 0, latencyOffset: usedOffset });
-        if (usedOffset > 0) {
-            schedulePostCloseConfirmation(tf, usedOffset);
-        }
-        if (autoTimer) autoTimer = scheduleCandleCloseAuto(callback);
+        if (!autoTimer || !autoActive) return;
+        callback({ isPostCloseConfirm: true });
+        if (autoTimer && autoActive) autoTimer = scheduleCandleCloseAuto(callback);
     }, delayMs);
 }
-
 let evalTimer = null;
 let clockTimer = null;
 let deferredInstallPrompt = null;
@@ -90,7 +43,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v8.0';
+const APP_VERSION = 'v8.1';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -1110,20 +1063,11 @@ function analyzeWhenCandleCloses() {
     const bt = document.getElementById('btnAnalyzeText');
     const btn = document.getElementById('btnAnalyze');
     if (btn) btn.disabled = true;
-    const offset = getLatencyOffset();
-    const tag = offset === 0 ? '0s' : `-${String(offset).replace('.', ',')}s`;
-    if (rem <= offset + 0.5) {
-        if (bt) bt.textContent = `Disparando (${tag})...`;
-        analyzeNow({ isPreTrigger: offset > 0, latencyOffset: offset });
-        if (offset > 0) schedulePostCloseConfirmation(tf, offset);
-        return;
-    }
-    const waitSec = Math.max(0.2, rem - offset);
-    if (bt) bt.textContent = `Esperando ${tag} (${Math.ceil(waitSec)}s)...`;
+    const waitSec = rem + 1.5;
+    if (bt) bt.textContent = `Esperando cierre T (${Math.ceil(rem)}s)...`;
     armTimeout = setTimeout(() => {
         armTimeout = null;
-        analyzeNow({ isPreTrigger: offset > 0, latencyOffset: offset });
-        if (offset > 0) schedulePostCloseConfirmation(tf, offset);
+        analyzeNow({ isPostCloseConfirm: true });
     }, waitSec * 1000);
 }
 
@@ -1247,31 +1191,6 @@ async function analyzeNow(keyOverride) {
 
 // --- EVENTOS ---
 window.addEventListener('DOMContentLoaded', () => {
-    loadLatency();
-    const latEl = document.getElementById('latencySelect');
-    if (latEl) {
-        latEl.addEventListener('change', () => {
-            localStorage.setItem(LATENCY_KEY, latEl.value);
-            if (armTimeout) {
-                clearTimeout(armTimeout);
-                armTimeout = null;
-            }
-            const btn = document.getElementById('btnAnalyze');
-            const bt = document.getElementById('btnAnalyzeText');
-            if (!autoActive && !isAnalyzing) {
-                if (btn) btn.disabled = false;
-                if (bt) bt.textContent = 'Analizar vela actual';
-            }
-            if (autoActive && autoTimer) {
-                clearTimeout(autoTimer);
-                clearInterval(autoTimer);
-                autoTimer = scheduleCandleCloseAuto((opts) => {
-                    if (!autoActive) return;
-                    if (loadKey()) analyzeNow(opts);
-                });
-            }
-        });
-    }
     startSpectrum();
     renderPerformance();
     checkMarketStatus();

@@ -7,11 +7,11 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v7.8 PRO</title>
+    <title>FX Signal Pulse • v8.0 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=7.8">
+    <link rel="stylesheet" href="styles.css?v=8.0">
 </head>
 <body>
     <div class="app-shell">
@@ -22,7 +22,7 @@
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v7.8</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v8.0</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
@@ -137,6 +137,8 @@
                     <label for="latencySelect">Latencia (antes)</label>
                     <select id="latencySelect" title="Segundos de anticipación antes del cierre de la vela">
                         <option value="0">0 seg</option>
+                        <option value="0.5">0,5 seg</option>
+                        <option value="1">1 seg</option>
                         <option value="1.5" selected>1,5 seg</option>
                         <option value="2">2 seg</option>
                     </select>
@@ -299,7 +301,7 @@
                 <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
             </div>
             <div class="version-check-row">
-                <span id="versionStatusText" class="version-status-text">Versión instalada: v7.8</span>
+                <span id="versionStatusText" class="version-status-text">Versión instalada: v8.0</span>
                 <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Verificar versión</button>
             </div>
             <div class="uninstall-tip" id="uninstallTip" hidden>
@@ -314,6 +316,6 @@
         </section>
     </div>
 
-    <script src="app.js?v=7.8"></script>
+    <script src="app.js?v=8.0"></script>
 </body>
 </html>

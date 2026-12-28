@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v81';
-const PREF_PAIR = 'fx_pulse_pair_v81';
-const PREF_TF = 'fx_pulse_tf_v81';
-const PREF_PREC = 'fx_pulse_prec_v81';
-const TRADES_KEY = 'fx_pulse_trades_v81';
+const STORAGE_KEY = 'fx_pulse_td_key_v82';
+const PREF_PAIR = 'fx_pulse_pair_v82';
+const PREF_TF = 'fx_pulse_tf_v82';
+const PREF_PREC = 'fx_pulse_prec_v82';
+const TRADES_KEY = 'fx_pulse_trades_v82';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -24,15 +24,37 @@ let autoActive = false;
 
 
 
+let postCloseConfirmTimer = null;
+const FIXED_PRE_TRIGGER_SEC = 1;
+
+function schedulePostCloseConfirmation(tf) {
+    if (postCloseConfirmTimer) {
+        clearTimeout(postCloseConfirmTimer);
+        postCloseConfirmTimer = null;
+    }
+    const sec = tfSeconds(tf);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const rem = sec - (nowSec % sec);
+    const confirmDelayMs = (rem + 1.5) * 1000;
+    postCloseConfirmTimer = setTimeout(() => {
+        postCloseConfirmTimer = null;
+        if (isAnalyzing) return;
+        if (!loadKey()) return;
+        analyzeNow({ isPostCloseConfirm: true });
+    }, confirmDelayMs);
+}
+
 function scheduleCandleCloseAuto(callback) {
     const tf = document.getElementById('tfSelect').value;
     const sec = tfSeconds(tf);
     const nowSec = Math.floor(Date.now() / 1000);
     const rem = sec - (nowSec % sec);
-    const delayMs = (rem + 1.5) * 1000;
+    const targetSec = rem - FIXED_PRE_TRIGGER_SEC;
+    const delayMs = (targetSec > 0.2 ? targetSec : (sec + rem - FIXED_PRE_TRIGGER_SEC)) * 1000;
     return setTimeout(() => {
         if (!autoTimer || !autoActive) return;
-        callback({ isPostCloseConfirm: true });
+        callback({ isPreTrigger: true, latencyOffset: FIXED_PRE_TRIGGER_SEC });
+        schedulePostCloseConfirmation(tf);
         if (autoTimer && autoActive) autoTimer = scheduleCandleCloseAuto(callback);
     }, delayMs);
 }
@@ -43,7 +65,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v8.1';
+const APP_VERSION = 'v8.2';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -1063,11 +1085,18 @@ function analyzeWhenCandleCloses() {
     const bt = document.getElementById('btnAnalyzeText');
     const btn = document.getElementById('btnAnalyze');
     if (btn) btn.disabled = true;
-    const waitSec = rem + 1.5;
-    if (bt) bt.textContent = `Esperando cierre T (${Math.ceil(rem)}s)...`;
+    if (rem <= FIXED_PRE_TRIGGER_SEC + 0.4) {
+        if (bt) bt.textContent = 'Disparando (-1s)...';
+        analyzeNow({ isPreTrigger: true, latencyOffset: FIXED_PRE_TRIGGER_SEC });
+        schedulePostCloseConfirmation(tf);
+        return;
+    }
+    const waitSec = Math.max(0.2, rem - FIXED_PRE_TRIGGER_SEC);
+    if (bt) bt.textContent = `Esperando -1s (${Math.ceil(waitSec)}s)...`;
     armTimeout = setTimeout(() => {
         armTimeout = null;
-        analyzeNow({ isPostCloseConfirm: true });
+        analyzeNow({ isPreTrigger: true, latencyOffset: FIXED_PRE_TRIGGER_SEC });
+        schedulePostCloseConfirmation(tf);
     }, waitSec * 1000);
 }
 

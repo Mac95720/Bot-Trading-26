@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v89';
-const PREF_PAIR = 'fx_pulse_pair_v89';
-const PREF_TF = 'fx_pulse_tf_v89';
-const PREF_PREC = 'fx_pulse_prec_v89';
-const TRADES_KEY = 'fx_pulse_trades_v89';
+const STORAGE_KEY = 'fx_pulse_td_key_v90';
+const PREF_PAIR = 'fx_pulse_pair_v90';
+const PREF_TF = 'fx_pulse_tf_v90';
+const PREF_PREC = 'fx_pulse_prec_v90';
+const TRADES_KEY = 'fx_pulse_trades_v90';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -39,7 +39,9 @@ function schedulePostCloseConfirmation(tf) {
     postCloseConfirmTimer = setTimeout(() => {
         postCloseConfirmTimer = null;
         if (isAnalyzing) return;
+        if (Date.now() - lastAutoRunTs < 4000) return;
         if (!loadKey()) return;
+        lastAutoRunTs = Date.now();
         analyzeNow({ isPostCloseConfirm: true });
     }, confirmDelayMs);
 }
@@ -65,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v8.9';
+const APP_VERSION = 'v9.0';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -162,6 +164,64 @@ function saveTrades(list) {
 }
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
+
+// --- v9.0: CLASIFICACIÓN DE ACTIVOS, HORARIOS Y UMBRALES POR ACTIVO ---
+const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
+const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
+const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
+const INDEX_SYMBOLS = ['SPX', 'NDX'];
+
+function getAssetClass(symbol) {
+    if (CRYPTO_SYMBOLS.includes(symbol)) return 'crypto';
+    if (COMMODITY_SYMBOLS.includes(symbol)) return 'commodity';
+    if (STOCK_SYMBOLS.includes(symbol)) return 'stock';
+    if (INDEX_SYMBOLS.includes(symbol)) return 'index';
+    return 'forex';
+}
+
+function getAssetThresholdOffset(symbol) {
+    const cls = getAssetClass(symbol);
+    if (cls === 'crypto') return 6;      // Más exigente por ruido
+    if (cls === 'stock') return 4;       // Más filtro para aperturas/gaps
+    if (cls === 'commodity') return 3;
+    if (cls === 'index') return 4;
+    return 0;                            // Forex base
+}
+
+function isAssetClosedNow(symbol) {
+    const cls = getAssetClass(symbol);
+    if (cls === 'crypto') return false;
+    const now = new Date();
+    const dayUTC = now.getUTCDay();
+    const hourUTC = now.getUTCHours();
+    const minUTC = now.getUTCMinutes();
+    const totalMin = hourUTC * 60 + minUTC;
+
+    // Acciones e índices EE.UU.: L-V 14:30 - 21:00 UTC (aprox. horario regular)
+    if (cls === 'stock' || cls === 'index') {
+        if (dayUTC === 0 || dayUTC === 6) return true;
+        return totalMin < (14 * 60 + 30) || totalMin >= (21 * 60);
+    }
+
+    // Forex y Materias Primas: cierra viernes 22:00 UTC, abre domingo 22:00 UTC
+    return dayUTC === 6 || (dayUTC === 5 && hourUTC >= 22) || (dayUTC === 0 && hourUTC < 22);
+}
+
+function updatePairSelectLabels() {
+    const sel = document.getElementById('pairSelect');
+    if (!sel) return;
+    Array.from(sel.options).forEach(opt => {
+        if (!opt.dataset.baseLabel) opt.dataset.baseLabel = opt.textContent;
+        const sym = opt.value;
+        const cls = getAssetClass(sym);
+        let tag = '';
+        if (cls === 'crypto') tag = ' • 24/7';
+        else if (isAssetClosedNow(sym)) tag = ' • CERRADO (OTC)';
+        else tag = ' • ABIERTO';
+        opt.textContent = opt.dataset.baseLabel + tag;
+    });
+}
+
 function isCryptoAsset(symbol) {
     return ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'].includes(symbol);
 }
@@ -177,14 +237,8 @@ function checkMarketStatus(symbol) {
         return false;
     }
 
-    const now = new Date();
-    const dayUTC = now.getUTCDay();
-    const hourUTC = now.getUTCHours();
-
-    const isClosed =
-        dayUTC === 6 ||
-        (dayUTC === 5 && hourUTC >= 22) ||
-        (dayUTC === 0 && hourUTC < 22);
+    const isClosed = isAssetClosedNow(sym);
+    updatePairSelectLabels();
 
     if (isClosed) {
         alertBox.hidden = false;
@@ -804,7 +858,8 @@ function evaluateCandles(candles) {
     }
 
     const precCfg = getPrecisionConfig();
-    const thr = precCfg.threshold;
+    const currentPair = document.getElementById('pairSelect')?.value || 'EUR/USD';
+    const thr = precCfg.threshold + getAssetThresholdOffset(currentPair);
     let signal = 'ESPERAR';
     if (score >= thr) signal = 'COMPRA';
     else if (score <= -thr) signal = 'VENTA';

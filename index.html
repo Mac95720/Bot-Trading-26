@@ -7,11 +7,11 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v8.9 PRO</title>
+    <title>FX Signal Pulse • v9.0 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=8.9">
+    <link rel="stylesheet" href="styles.css?v=9.0">
 </head>
 <body>
 </div>
@@ -24,7 +24,7 @@
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v8.9</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v9.0</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
@@ -72,7 +72,7 @@
             <div class="select-grid">
                 <div class="field">
                     <label for="pairSelect">Activo / Divisa / Cripto</label>
-                    <select id="pairSelect">
+                                        <select id="pairSelect">
                         <optgroup label="Forex">
                             <option value="EUR/USD">EUR/USD</option>
                             <option value="USD/AUD">USD/AUD</option>
@@ -92,15 +92,28 @@
                             <option value="XAU/USD">XAU/USD (Oro)</option>
                             <option value="XAG/USD">XAG/USD (Plata)</option>
                             <option value="WTI/USD">WTI/USD (Petróleo WTI)</option>
+                            <option value="BRENT/USD">BRENT/USD (Petróleo Brent)</option>
+                            <option value="NG/USD">NG/USD (Gas Natural)</option>
+                            <option value="HG/USD">HG/USD (Cobre)</option>
+                            <option value="XPT/USD">XPT/USD (Platino)</option>
                         </optgroup>
-                        <optgroup label="Cripto">
+                        <optgroup label="Empresas (Acciones EE.UU.)">
+                            <option value="AAPL">AAPL (Apple)</option>
+                            <option value="MSFT">MSFT (Microsoft)</option>
+                            <option value="NVDA">NVDA (Nvidia)</option>
+                            <option value="TSLA">TSLA (Tesla)</option>
+                            <option value="AMZN">AMZN (Amazon)</option>
+                            <option value="GOOGL">GOOGL (Alphabet)</option>
+                            <option value="META">META (Meta)</option>
+                        </optgroup>
+                        <optgroup label="Cripto (24/7)">
                             <option value="BTC/USD">BTC/USD (Bitcoin)</option>
                             <option value="ETH/USD">ETH/USD (Ethereum)</option>
                             <option value="SOL/USD">SOL/USD (Solana)</option>
                             <option value="XRP/USD">XRP/USD (Ripple)</option>
                         </optgroup>
                         <optgroup label="Índices">
-                            <option value="SPX">SPX (S&P 500)</option>
+                            <option value="SPX">SPX (S&amp;P 500)</option>
                             <option value="NDX">NDX (Nasdaq 100)</option>
                         </optgroup>
                     </select>
@@ -296,7 +309,7 @@
                 <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
             </div>
             <div class="version-check-row">
-                <span id="versionStatusText" class="version-status-text">Versión instalada: v8.9</span>
+                <span id="versionStatusText" class="version-status-text">Versión instalada: v9.0</span>
                 <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Verificar versión</button>
             </div>
             <div class="uninstall-tip" id="uninstallTip" hidden>
@@ -311,10 +324,10 @@
         </section>
     </div>
 
-    <script src="price-action-engine.js?v=8.9"></script>
-    <script src="app.js?v=8.9"></script>
+    <script src="price-action-engine.js?v=9.0"></script>
+    <script src="app.js?v=9.0"></script>
         <footer class="app-credits" id="appCredits">
-            <div><strong>FX Signal Pulse v8.9 PRO</strong> • Autor: <strong>Marco Carvacho E.</strong></div>
+            <div><strong>FX Signal Pulse v9.0 PRO</strong> • Autor: <strong>Marco Carvacho E.</strong></div>
             <div>Diseñado con Gemini, GitHub y Twelve Data</div>
         </footer>
 </body>

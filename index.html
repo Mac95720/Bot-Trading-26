@@ -7,11 +7,11 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v6.9 PRO</title>
+    <title>FX Signal Pulse • v7.1 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=6.9">
+    <link rel="stylesheet" href="styles.css?v=7.1">
 </head>
 <body>
     <div class="app-shell">
@@ -22,7 +22,7 @@
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v6.9</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v7.1</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
@@ -30,7 +30,9 @@
         </header>
 
         <!-- PANEL DE CONEXIÓN / API KEY -->
-        <section class="panel api-panel" id="apiPanel">
+        <details class="api-details">
+<summary class="api-summary">🔑 API Key de Twelve Data (configuración inicial)</summary>
+<section class="panel api-panel" id="apiPanel">
             <div class="api-row">
                 <input
                     type="password"
@@ -47,6 +49,7 @@
                 Ingresa tu clave de Twelve Data y toca <strong>Conectar</strong>.
             </div>
         </section>
+</details>
 
         <!-- PANTALLA PRINCIPAL DE SEÑAL (SIEMPRE VISIBLE SIN SCROLL) -->
         <main class="signal-hero state-idle" id="signalHero">
@@ -62,7 +65,7 @@
             <div class="hero-detail" id="heroDetail">Toca "Analizar vela actual" para obtener la señal</div>
             <div class="pre-signal-bar" id="preSignalBar" title="Pronóstico dinámico de la siguiente vela según presión y tendencia actual (no se registra en estadísticas)">
                 <span class="pre-dot" id="preDot"></span>
-                <span id="preSignalText">Próxima vela: —</span>
+                <span id="preSignalText">Histórico T+1: —</span>
                 <button type="button" id="btnPrePulse" class="pre-refresh-btn" aria-label="Actualizar pronóstico">↻</button>
             </div>
 
@@ -269,7 +272,32 @@
         </section>
 
         <!-- INSTALAR APP EN ANDROID (AL FINAL) -->
-        <section class="panel install-panel" id="installPanel">
+        
+        <section class="card spectrum-card" id="spectrumSection">
+            <div class="spectrum-head">
+                <div>
+                    <div class="card-title">🎛️ Radar Dinámico de Impulso &amp; Espectro</div>
+                    <div class="spectrum-sub" id="spectrumModeLabel">Modo: Espera / Sincronizado al tablero</div>
+                </div>
+                <span class="spectrum-badge" id="spectrumBadge">NEUTRO</span>
+            </div>
+            <canvas id="spectrumCanvas" width="640" height="150" aria-label="Analizador dinámico de espectro y pulso"></canvas>
+
+            <div class="pressure-meter-wrap" id="pressureMeterWrap">
+                <div class="pressure-head">
+                    <span>Presión Compra / Venta</span>
+                    <span id="pressureLabel">50% / 50% • Neutro</span>
+                </div>
+                <div class="pressure-track">
+                    <div class="pressure-buy" id="pressureBuyBar" style="width:50%;"></div>
+                    <div class="pressure-sell" id="pressureSellBar" style="width:50%;"></div>
+                    <div class="pressure-marker" id="pressureMarker" style="left:50%;"></div>
+                </div>
+            </div>
+
+        </section>
+
+<section class="panel install-panel" id="installPanel">
             <div class="install-head">
                 <span class="install-title">📲 Instalar en tu Android</span>
                 <span class="install-sub" id="installStatus">Úsala como app en pantalla completa</span>
@@ -279,7 +307,7 @@
                 <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
             </div>
             <div class="version-check-row">
-                <span id="versionStatusText" class="version-status-text">Versión instalada: v6.9</span>
+                <span id="versionStatusText" class="version-status-text">Versión instalada: v7.1</span>
                 <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Verificar versión</button>
             </div>
             <div class="uninstall-tip" id="uninstallTip" hidden>
@@ -294,6 +322,6 @@
         </section>
     </div>
 
-    <script src="app.js?v=6.9"></script>
+    <script src="app.js?v=7.1"></script>
 </body>
 </html>

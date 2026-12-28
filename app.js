@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v69';
-const PREF_PAIR = 'fx_pulse_pair_v69';
-const PREF_TF = 'fx_pulse_tf_v69';
-const PREF_PREC = 'fx_pulse_prec_v69';
-const TRADES_KEY = 'fx_pulse_trades_v69';
+const STORAGE_KEY = 'fx_pulse_td_key_v71';
+const PREF_PAIR = 'fx_pulse_pair_v71';
+const PREF_TF = 'fx_pulse_tf_v71';
+const PREF_PREC = 'fx_pulse_prec_v71';
+const TRADES_KEY = 'fx_pulse_trades_v71';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -42,7 +42,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v6.9';
+const APP_VERSION = 'v7.1';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -389,6 +389,215 @@ function adx(candles, period = 14) {
 // --- PRE-SEÑAL INFORMATIVA EN CURSO (NO AFECTA ESTADÍSTICAS) ---
 let lastPrePreview = null;
 
+
+// --- v7.0: MOTOR HISTÓRICO INDEPENDIENTE (T+1) + AUTO-ACTUALIZACIÓN ---
+let latestCandlesCache = [];
+let histAutoInterval = null;
+let spectrumState = { signal: 'ESPERAR', confidence: 0, phase: 0 };
+
+function evaluateHistoricalBias(candles) {
+    if (!Array.isArray(candles) || candles.length < 35) {
+        return { greenPct: 50, redPct: 50, samples: 0 };
+    }
+    const last = candles[candles.length - 1];
+    const lastGreen = last.close >= last.open;
+    const bodyRatio = (Math.abs(last.close - last.open)) / Math.max(1e-9, last.high - last.low);
+    const highBody = bodyRatio >= 0.55;
+
+    let greenNext = 0;
+    let redNext = 0;
+
+    for (let i = 1; i < candles.length - 1; i++) {
+        const c = candles[i];
+        const next = candles[i + 1];
+        const cGreen = c.close >= c.open;
+        const cRatio = (Math.abs(c.close - c.open)) / Math.max(1e-9, c.high - c.low);
+        if (cGreen === lastGreen && (highBody ? cRatio >= 0.5 : cRatio < 0.5)) {
+            if (next.close >= next.open) greenNext++;
+            else redNext++;
+        }
+    }
+
+    if ((greenNext + redNext) < 3) {
+        for (let i = 0; i < candles.length - 1; i++) {
+            if ((candles[i].close >= candles[i].open) === lastGreen) {
+                if (candles[i + 1].close >= candles[i + 1].open) greenNext++;
+                else redNext++;
+            }
+        }
+    }
+
+    const denom = Math.max(1, greenNext + redNext);
+    const greenPct = Math.round((greenNext / denom) * 100);
+    return { greenPct, redPct: 100 - greenPct, samples: greenNext + redNext };
+}
+
+function renderHistoricalPill(candles) {
+    const bar = document.getElementById('preSignalBar');
+    const txt = document.getElementById('preSignalText');
+    if (!bar || !txt) return;
+
+    const h = evaluateHistoricalBias(candles);
+    bar.className = 'pre-signal-bar';
+    const tf = document.getElementById('tfSelect')?.value || '5min';
+    const sec = tfSeconds(tf);
+    const rem = sec - (Math.floor(Date.now() / 1000) % sec);
+    if (rem <= 15) bar.classList.add('pre-urgent');
+
+    if (h.greenPct >= 56) {
+        bar.classList.add('pre-buy');
+        txt.textContent = `Histórico T+1: 🟢 ${h.greenPct}% Verde / ${h.redPct}% Roja (n=${h.samples})`;
+    } else if (h.redPct >= 56) {
+        bar.classList.add('pre-sell');
+        txt.textContent = `Histórico T+1: 🔴 ${h.redPct}% Roja / ${h.greenPct}% Verde (n=${h.samples})`;
+    } else {
+        txt.textContent = `Histórico T+1: ⚪ ${h.greenPct}% / ${h.redPct}% Equilibrado`;
+    }
+}
+
+async function autoRefreshHistoricalPill() {
+    if (isAnalyzing) return;
+    const key = typeof loadKey === 'function' ? loadKey() : '';
+    if (!key) return;
+    const pair = document.getElementById('pairSelect')?.value;
+    const tf = document.getElementById('tfSelect')?.value;
+    if (!pair || !tf) return;
+    try {
+        const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=${encodeURIComponent(tf)}&outputsize=90&apikey=${encodeURIComponent(key)}&_ts=${Date.now()}`;
+        const data = await fetchWithTimeout(url, 9000);
+        if (Array.isArray(data.values) && data.values.length >= 35) {
+            const candles = [...data.values].reverse().map(v => ({
+                time: v.datetime,
+                open: parseFloat(v.open),
+                high: parseFloat(v.high),
+                low: parseFloat(v.low),
+                close: parseFloat(v.close)
+            }));
+            latestCandlesCache = candles;
+            renderHistoricalPill(candles);
+        }
+    } catch (e) {}
+}
+
+function startHistoricalAutoLoop() {
+    if (histAutoInterval) clearInterval(histAutoInterval);
+    histAutoInterval = setInterval(autoRefreshHistoricalPill, 12000);
+}
+
+function syncSpectrumWithBoard(signal, confidence) {
+    spectrumState.signal = signal || 'ESPERAR';
+    spectrumState.confidence = Number(confidence) || 0;
+    const badge = document.getElementById('spectrumBadge');
+    const modeLbl = document.getElementById('spectrumModeLabel');
+    if (badge) {
+        badge.className = 'spectrum-badge';
+        if (spectrumState.signal === 'COMPRA') {
+            badge.classList.add('buy');
+            badge.textContent = `COMPRA • ${spectrumState.confidence}%`;
+        } else if (spectrumState.signal === 'VENTA') {
+            badge.classList.add('sell');
+            badge.textContent = `VENTA • ${spectrumState.confidence}%`;
+        } else {
+            badge.textContent = `ESPERAR • ${spectrumState.confidence}%`;
+        }
+    }
+    if (modeLbl) {
+        modeLbl.textContent = `Pronóstico activo: ${spectrumState.signal} (pulso continuo)`;
+    }
+    updatePressureMeter(spectrumState.signal, spectrumState.confidence, 0);
+}
+
+function updatePressureMeter(signal, confidence, jitter = 0) {
+    const buyBar = document.getElementById('pressureBuyBar');
+    const sellBar = document.getElementById('pressureSellBar');
+    const marker = document.getElementById('pressureMarker');
+    const label = document.getElementById('pressureLabel');
+    if (!buyBar || !sellBar || !marker || !label) return;
+
+    const conf = Math.max(0, Math.min(100, Number(confidence) || 0));
+    let buyPct = 50;
+    if (signal === 'COMPRA') {
+        buyPct = Math.min(92, Math.round(50 + conf * 0.42 + jitter));
+    } else if (signal === 'VENTA') {
+        buyPct = Math.max(8, Math.round(50 - conf * 0.42 + jitter));
+    } else {
+        buyPct = Math.max(38, Math.min(62, Math.round(50 + jitter * 0.5)));
+    }
+    const sellPct = 100 - buyPct;
+
+    buyBar.style.width = `${buyPct}%`;
+    sellBar.style.width = `${sellPct}%`;
+    marker.style.left = `${buyPct}%`;
+
+    const tag = buyPct >= 56 ? 'Presión compradora' : (sellPct >= 56 ? 'Presión vendedora' : 'Equilibrio');
+    label.textContent = `${buyPct}% / ${sellPct}% • ${tag}`;
+}
+
+function startSpectrumVisualizer() {
+    if (!window.__fxPressureTicker) {
+        window.__fxPressureTicker = setInterval(() => {
+            const jitter = Math.sin(Date.now() / 650) * 3.5;
+            updatePressureMeter(spectrumState.signal, spectrumState.confidence, jitter);
+        }, 1200);
+    }
+    if (window.__fxSpectrumStarted) return;
+    window.__fxSpectrumStarted = true;
+    const canvas = document.getElementById('spectrumCanvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const draw = () => {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const sig = spectrumState.signal;
+        const conf = Math.max(0.15, Math.min(1, (spectrumState.confidence || 25) / 100));
+        const isBuy = sig === 'COMPRA';
+        const isSell = sig === 'VENTA';
+
+        const baseColor = isBuy ? '#10b981' : (isSell ? '#ef4444' : '#f59e0b');
+        spectrumState.phase += isBuy || isSell ? 0.09 : 0.035;
+
+        const bars = 36;
+        const gap = 4;
+        const barW = Math.max(3, (w - gap * (bars + 1)) / bars);
+
+        for (let i = 0; i < bars; i++) {
+            const norm = i / bars;
+            const wave = Math.abs(Math.sin(spectrumState.phase + i * 0.34));
+            const env = Math.sin(norm * Math.PI);
+            const amp = (0.2 + 0.8 * wave) * (0.35 + 0.65 * conf) * (0.4 + 0.6 * env);
+            const bh = Math.max(8, amp * (h - 24));
+            const x = gap + i * (barW + gap);
+            const y = (h - bh) / 2;
+
+            ctx.fillStyle = baseColor;
+            ctx.globalAlpha = 0.25 + 0.65 * amp;
+            ctx.beginPath();
+            ctx.roundRect(x, y, barW, bh, 4);
+            ctx.fill();
+        }
+
+        ctx.globalAlpha = 0.95;
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += 6) {
+            const t = (x / w) * Math.PI * 4;
+            const dir = isBuy ? -1 : (isSell ? 1 : 0.25);
+            const y = h / 2 + Math.sin(t + spectrumState.phase * 1.4) * (12 + 24 * conf) + (dir * 8 * Math.cos(t * 0.5 - spectrumState.phase));
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+}
+
 function updatePreSignalUI(candles) {
     const bar = document.getElementById('preSignalBar');
     const txt = document.getElementById('preSignalText');
@@ -424,7 +633,7 @@ function refreshPreSignalTimerStyle() {
     else bar.classList.remove('pre-urgent');
 }
 
-async function fetchPrePulseOnly() {
+async function autoRefreshHistoricalPill() {
     if (isAnalyzing) return;
     const key = loadKey();
     const pair = document.getElementById('pairSelect').value;
@@ -446,7 +655,9 @@ async function fetchPrePulseOnly() {
                 low: parseFloat(v.low),
                 close: parseFloat(v.close)
             }));
-            updatePreSignalUI(candles);
+            latestCandlesCache = candles;
+        renderHistoricalPill(candles);
+        syncSpectrumWithBoard(res.signal, res.confidence);
         }
     } catch (e) {
         if (txt) txt.textContent = 'Pre-señal: sin respuesta';
@@ -859,7 +1070,9 @@ async function analyzeNow(keyOverride) {
 
         evaluatePendingTrades(pair, tf, candles);
         const res = evaluateCandles(candles);
-        updatePreSignalUI(candles);
+        latestCandlesCache = candles;
+        renderHistoricalPill(candles);
+        syncSpectrumWithBoard(res.signal, res.confidence);
 
         // Referencia = cierre de la vela actual (T) para comparar contra cierre de la vela siguiente (T+1)
                 const closedRefCandle = candles.length >= 2 ? candles[candles.length - 2] : candles[candles.length - 1];
@@ -982,7 +1195,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('btnAnalyze').addEventListener('click', () => analyzeWhenCandleCloses());
     const btnPrePulse = document.getElementById('btnPrePulse');
-    if (btnPrePulse) btnPrePulse.addEventListener('click', fetchPrePulseOnly);
+    if (btnPrePulse) btnPrePulse.addEventListener('click', autoRefreshHistoricalPill);
     const btnCheckUpdate = document.getElementById('btnCheckUpdate');
     if (btnCheckUpdate) btnCheckUpdate.addEventListener('click', () => checkForAppUpdate(true));
 

@@ -7,11 +7,11 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v6.8 PRO</title>
+    <title>FX Signal Pulse • v6.9 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=6.8">
+    <link rel="stylesheet" href="styles.css?v=6.9">
 </head>
 <body>
     <div class="app-shell">
@@ -22,7 +22,7 @@
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v6.8</span> <button type="button" id="btnCheckUpdate" class="update-pill" title="Buscar nueva versión sin borrar datos">↻ v6.8</button></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v6.9</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
@@ -60,6 +60,11 @@
 
             <div class="hero-action" id="heroAction">ESPERAR</div>
             <div class="hero-detail" id="heroDetail">Toca "Analizar vela actual" para obtener la señal</div>
+            <div class="pre-signal-bar" id="preSignalBar" title="Pronóstico dinámico de la siguiente vela según presión y tendencia actual (no se registra en estadísticas)">
+                <span class="pre-dot" id="preDot"></span>
+                <span id="preSignalText">Próxima vela: —</span>
+                <button type="button" id="btnPrePulse" class="pre-refresh-btn" aria-label="Actualizar pronóstico">↻</button>
+            </div>
 
             <div class="meter-wrap">
                 <div class="meter-head">
@@ -269,13 +274,26 @@
                 <span class="install-title">📲 Instalar en tu Android</span>
                 <span class="install-sub" id="installStatus">Úsala como app en pantalla completa</span>
             </div>
-            <button type="button" id="btnInstallApp" class="btn-install">Instalar App</button>
+            <div class="install-actions">
+                <button type="button" id="btnInstallApp" class="btn-install">Instalar App</button>
+                <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
+            </div>
+            <div class="version-check-row">
+                <span id="versionStatusText" class="version-status-text">Versión instalada: v6.9</span>
+                <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Verificar versión</button>
+            </div>
+            <div class="uninstall-tip" id="uninstallTip" hidden>
+                Por seguridad, Android no permite que una web se desinstale sola. Para quitarla: <strong>mantén presionado el ícono</strong> en tu pantalla de inicio → <strong>Desinstalar</strong> (o quítala desde <strong>Ajustes &gt; Apps</strong>). Si quieres limpiar el caché y recargar, usa el botón de abajo.
+                <div style="margin-top:8px;">
+                    <button type="button" id="btnPurgeCache" class="btn-check-update">🧹 Limpiar caché y recargar</button>
+                </div>
+            </div>
             <div class="install-tip" id="installTip" hidden>
                 Si no aparece el cuadro automático, toca el menú <strong>⋮</strong> de Chrome (arriba a la derecha) y elige <strong>Instalar app</strong> o <strong>Agregar a pantalla principal</strong>.
             </div>
         </section>
     </div>
 
-    <script src="app.js?v=6.8"></script>
+    <script src="app.js?v=6.9"></script>
 </body>
 </html>

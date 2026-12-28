@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v68';
-const PREF_PAIR = 'fx_pulse_pair_v68';
-const PREF_TF = 'fx_pulse_tf_v68';
-const PREF_PREC = 'fx_pulse_prec_v68';
-const TRADES_KEY = 'fx_pulse_trades_v68';
+const STORAGE_KEY = 'fx_pulse_td_key_v69';
+const PREF_PAIR = 'fx_pulse_pair_v69';
+const PREF_TF = 'fx_pulse_tf_v69';
+const PREF_PREC = 'fx_pulse_prec_v69';
+const TRADES_KEY = 'fx_pulse_trades_v69';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -42,7 +42,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v6.8';
+const APP_VERSION = 'v6.9';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -59,11 +59,17 @@ async function checkForAppUpdate(manual = false) {
             swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
             return;
         }
+        const statusEl = document.getElementById('versionStatusText');
+        if (statusEl) {
+            statusEl.textContent = remoteVer && remoteVer !== APP_VERSION
+                ? `Nueva versión ${remoteVer} disponible`
+                : `Versión instalada: ${APP_VERSION} (al día)`;
+        }
         if (btn && manual) {
             btn.textContent = remoteVer && remoteVer !== APP_VERSION
-                ? `↻ ${remoteVer}...`
-                : `✓ ${APP_VERSION}`;
-            setTimeout(() => { if (btn) btn.textContent = `↻ ${APP_VERSION}`; }, 2500);
+                ? `↻ Actualizando a ${remoteVer}...`
+                : `✓ Al día`;
+            setTimeout(() => { if (btn) btn.textContent = '↻ Verificar versión'; }, 2500);
         }
     } catch (e) {
         if (btn && manual) {
@@ -284,6 +290,7 @@ function startClock() {
         const mm = String(Math.floor(rem / 60)).padStart(2, '0');
         const ss = String(rem % 60).padStart(2, '0');
         document.getElementById('candleTimer').textContent = `${mm}:${ss}`;
+        refreshPreSignalTimerStyle();
     };
     update();
     clockTimer = setInterval(update, 1000);
@@ -380,23 +387,41 @@ function adx(candles, period = 14) {
 
 
 // --- PRE-SEÑAL INFORMATIVA EN CURSO (NO AFECTA ESTADÍSTICAS) ---
+let lastPrePreview = null;
+
 function updatePreSignalUI(candles) {
     const bar = document.getElementById('preSignalBar');
     const txt = document.getElementById('preSignalText');
     if (!bar || !txt || !Array.isArray(candles) || candles.length < 30) return;
 
     const preview = evaluateCandles(candles);
+    lastPrePreview = preview;
+    const tf = document.getElementById('tfSelect').value;
+    const sec = tfSeconds(tf);
+    const rem = sec - (Math.floor(Date.now() / 1000) % sec);
+
     bar.className = 'pre-signal-bar';
+    if (rem <= 15) bar.classList.add('pre-urgent');
 
     if (preview.signal === 'COMPRA') {
         bar.classList.add('pre-buy');
-        txt.textContent = `Pre-señal: ▲ ALCISTA (${preview.confidence}%)`;
+        txt.textContent = `Próxima vela: 🟢 VERDE / Alcista (${preview.confidence}%)`;
     } else if (preview.signal === 'VENTA') {
         bar.classList.add('pre-sell');
-        txt.textContent = `Pre-señal: ▼ BAJISTA (${preview.confidence}%)`;
+        txt.textContent = `Próxima vela: 🔴 ROJA / Bajista (${preview.confidence}%)`;
     } else {
-        txt.textContent = `Pre-señal: • NEUTRO (${preview.confidence}%)`;
+        txt.textContent = `Próxima vela: ⚪ Indecisión / Doji (${preview.confidence}%)`;
     }
+}
+
+function refreshPreSignalTimerStyle() {
+    const bar = document.getElementById('preSignalBar');
+    if (!bar || !lastPrePreview) return;
+    const tf = document.getElementById('tfSelect').value;
+    const sec = tfSeconds(tf);
+    const rem = sec - (Math.floor(Date.now() / 1000) % sec);
+    if (rem <= 15) bar.classList.add('pre-urgent');
+    else bar.classList.remove('pre-urgent');
 }
 
 async function fetchPrePulseOnly() {
@@ -960,6 +985,31 @@ window.addEventListener('DOMContentLoaded', () => {
     if (btnPrePulse) btnPrePulse.addEventListener('click', fetchPrePulseOnly);
     const btnCheckUpdate = document.getElementById('btnCheckUpdate');
     if (btnCheckUpdate) btnCheckUpdate.addEventListener('click', () => checkForAppUpdate(true));
+
+    const btnUninstall = document.getElementById('btnUninstallApp');
+    const uninstallTip = document.getElementById('uninstallTip');
+    if (btnUninstall && uninstallTip) {
+        btnUninstall.addEventListener('click', () => {
+            uninstallTip.hidden = !uninstallTip.hidden;
+        });
+    }
+    const btnPurge = document.getElementById('btnPurgeCache');
+    if (btnPurge) {
+        btnPurge.addEventListener('click', async () => {
+            try {
+                if ('caches' in window) {
+                    const keys = await caches.keys();
+                    await Promise.all(keys.map(k => caches.delete(k)));
+                }
+                if ('serviceWorker' in navigator) {
+                    const regs = await navigator.serviceWorker.getRegistrations();
+                    await Promise.all(regs.map(r => r.unregister()));
+                }
+            } catch (e) {}
+            window.location.reload();
+        });
+    }
+
     const btnOtcWin = document.getElementById('btnOtcWin');
     const btnOtcLoss = document.getElementById('btnOtcLoss');
     if (btnOtcWin) btnOtcWin.addEventListener('click', () => markLastOtcResult('ACIERTO'));

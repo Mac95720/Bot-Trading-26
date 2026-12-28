@@ -1,5 +1,5 @@
-# FX Signal Pulse v6.8 PRO
+# FX Signal Pulse v6.9 PRO
 
-- **Pre-señal anticipada (no contable):** píldora compacta dentro del Hero (`Pre-señal: ▲/▼/•`) que evalúa la vela en formación con el mismo motor institucional sin alterar historial ni *winrate*, con botón `↻` de refresco manual.
-- **Actualización de versión sin desinstalar:** `sw.js` ahora usa *network-first* para HTML y `sw.js`, `skipWaiting()` + `clients.claim()`, y un botón **`↻ v6.8`** para verificar y aplicar nuevas versiones en Android sin perder API Key ni historial.
-- **Mantiene todo lo de v6.7:** modo 100% manual por defecto, bloqueo mutuo Auto/Manual, cierre real sincronizado (`rem + 1.5s`), temporalidades válidas de Twelve Data, reloj ampliado y bitácora OTC separada.
+- **Píldora dinámica de pronóstico de siguiente vela dentro del tablero principal (`COMPRAR / VENDER / ESPERAR`):** muestra `Próxima vela: 🟢 VERDE / Alcista`, `🔴 ROJA / Bajista` o `⚪ Indecisión / Doji`, con porcentaje de confianza y pulso visual dinámico cuando faltan ≤15s para el cierre de la vela.
+- **Revisión de versión movida abajo** junto a la tarjeta de **Instalar App** (`Versión instalada: v6.9` + botón **`↻ Verificar versión`**).
+- **Opción Desinstalar:** botón **Desinstalar** que muestra los pasos rápidos de Android y un botón **Limpiar caché y recargar** (por seguridad, Android no permite que una web se desinstale sola).

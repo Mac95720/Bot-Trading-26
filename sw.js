@@ -1,9 +1,10 @@
-const CACHE_NAME = 'fx-signal-pulse-v9.0';
+const CACHE_NAME = 'fx-signal-pulse-v9.1';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './price-action-engine.js',
   './manifest.json',
   './icon.svg'
 ];

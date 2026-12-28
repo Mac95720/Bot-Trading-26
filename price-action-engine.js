@@ -1,5 +1,5 @@
 /**
- * FX Signal Pulse v9.0 PRO — Motor de Acción del Precio y Patrones de Velas
+ * FX Signal Pulse v9.1 PRO — Motor de Acción del Precio y Patrones de Velas
  * Siempre entrega lectura estructurada (micro-patrones + velas + estructuras).
  */
 (function (global) {

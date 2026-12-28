@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v71';
-const PREF_PAIR = 'fx_pulse_pair_v71';
-const PREF_TF = 'fx_pulse_tf_v71';
-const PREF_PREC = 'fx_pulse_prec_v71';
-const TRADES_KEY = 'fx_pulse_trades_v71';
+const STORAGE_KEY = 'fx_pulse_td_key_v72';
+const PREF_PAIR = 'fx_pulse_pair_v72';
+const PREF_TF = 'fx_pulse_tf_v72';
+const PREF_PREC = 'fx_pulse_prec_v72';
+const TRADES_KEY = 'fx_pulse_trades_v72';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -42,7 +42,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v7.1';
+const APP_VERSION = 'v7.2';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -480,8 +480,20 @@ async function autoRefreshHistoricalPill() {
 }
 
 function startHistoricalAutoLoop() {
-    if (histAutoInterval) clearInterval(histAutoInterval);
-    histAutoInterval = setInterval(autoRefreshHistoricalPill, 12000);
+    if (histAutoInterval) {
+        clearTimeout(histAutoInterval);
+        clearInterval(histAutoInterval);
+        histAutoInterval = null;
+    }
+    const scheduleNext15s = () => {
+        const nowSec = Math.floor(Date.now() / 1000);
+        const rem = 15 - (nowSec % 15);
+        histAutoInterval = setTimeout(() => {
+            autoRefreshHistoricalPill();
+            scheduleNext15s();
+        }, rem * 1000);
+    };
+    scheduleNext15s();
 }
 
 function syncSpectrumWithBoard(signal, confidence) {
@@ -504,7 +516,6 @@ function syncSpectrumWithBoard(signal, confidence) {
     if (modeLbl) {
         modeLbl.textContent = `Pronóstico activo: ${spectrumState.signal} (pulso continuo)`;
     }
-    updatePressureMeter(spectrumState.signal, spectrumState.confidence, 0);
 }
 
 function updatePressureMeter(signal, confidence, jitter = 0) {
@@ -534,12 +545,6 @@ function updatePressureMeter(signal, confidence, jitter = 0) {
 }
 
 function startSpectrumVisualizer() {
-    if (!window.__fxPressureTicker) {
-        window.__fxPressureTicker = setInterval(() => {
-            const jitter = Math.sin(Date.now() / 650) * 3.5;
-            updatePressureMeter(spectrumState.signal, spectrumState.confidence, jitter);
-        }, 1200);
-    }
     if (window.__fxSpectrumStarted) return;
     window.__fxSpectrumStarted = true;
     const canvas = document.getElementById('spectrumCanvas');

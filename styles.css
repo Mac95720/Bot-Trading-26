@@ -420,13 +420,7 @@ html, body {
 
 
 /* v7.0: Controles 50/50 (Auto izquierda, Analizar derecha), espectro grande y API colapsable */
-.controls-row, .action-row, .btn-grid-2 {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 10px !important;
-}
-#btnAuto { order: 1; }
-#btnAnalyze { order: 2; }
+/* v7.2: Botones en posición original */
 .spectrum-card { padding: 14px; }
 .spectrum-head {
     display: flex;
@@ -467,46 +461,44 @@ html, body {
 }
 
 
-/* v7.1: Termómetro de presión compra/venta en vivo */
-.pressure-meter-wrap {
-    margin-top: 10px;
+/* v7.2: Espectro inline en Hero + Preseñal abajo (auto cada 15s, sin botón manual) */
+.spectrum-inline-wrap {
+    width: 100%;
+    margin: 10px 0 4px;
 }
-.pressure-head {
+.spectrum-inline-head {
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: #cbd5e1;
-    margin-bottom: 6px;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 5px;
 }
-.pressure-track {
-    position: relative;
+.spectrum-inline-wrap #spectrumCanvas {
+    width: 100%;
+    height: 84px;
+    display: block;
+    border-radius: 10px;
+    background: rgba(2, 6, 23, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+}
+.pre-signal-section {
+    padding: 12px 14px;
     display: flex;
-    height: 12px;
+    align-items: center;
+    justify-content: center;
+}
+.pre-signal-card-inner {
+    margin: 0 !important;
+    width: 100%;
+    justify-content: space-between;
+}
+.pre-auto-tag {
+    font-size: 0.68rem;
+    font-weight: 700;
+    opacity: 0.8;
+    padding: 2px 7px;
     border-radius: 999px;
-    overflow: hidden;
-    background: rgba(15, 23, 42, 0.85);
-    border: 1px solid rgba(148, 163, 184, 0.25);
-}
-.pressure-buy {
-    height: 100%;
-    background: linear-gradient(90deg, rgba(16, 185, 129, 0.45), #10b981);
-    transition: width 0.35s ease;
-}
-.pressure-sell {
-    height: 100%;
-    background: linear-gradient(90deg, #ef4444, rgba(239, 68, 68, 0.45));
-    transition: width 0.35s ease;
-}
-.pressure-marker {
-    position: absolute;
-    top: -2px;
-    bottom: -2px;
-    width: 3px;
-    margin-left: -1.5px;
-    background: #f8fafc;
-    box-shadow: 0 0 8px rgba(248, 250, 252, 0.9);
-    border-radius: 2px;
-    transition: left 0.35s ease;
+    background: rgba(255, 255, 255, 0.08);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
 }

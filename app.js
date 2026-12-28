@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v87';
-const PREF_PAIR = 'fx_pulse_pair_v87';
-const PREF_TF = 'fx_pulse_tf_v87';
-const PREF_PREC = 'fx_pulse_prec_v87';
-const TRADES_KEY = 'fx_pulse_trades_v87';
+const STORAGE_KEY = 'fx_pulse_td_key_v88';
+const PREF_PAIR = 'fx_pulse_pair_v88';
+const PREF_TF = 'fx_pulse_tf_v88';
+const PREF_PREC = 'fx_pulse_prec_v88';
+const TRADES_KEY = 'fx_pulse_trades_v88';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -65,7 +65,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v8.7';
+const APP_VERSION = 'v8.8';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -721,8 +721,9 @@ async function autoRefreshHistoricalPill() {
                 close: parseFloat(v.close)
             }));
             latestCandlesCache = candles;
-        renderHistoricalPill(candles);
-        syncSpectrumWithBoard(res.signal, res.confidence);
+            renderHistoricalPill(candles);
+            const quickEval = evaluateCandles(candles);
+            syncSpectrumWithBoard(quickEval.signal, quickEval.confidence);
         }
     } catch (e) {
         if (txt) txt.textContent = 'Pre-señal: sin respuesta';
@@ -809,9 +810,10 @@ function evaluateCandles(candles) {
     else if (score <= -thr) signal = 'VENTA';
 
     const rawConf = Math.min(100, Math.abs(score));
+    const paBoost = Math.min(24, (window.FXPriceAction ? Math.abs(score) : 0));
     const displayConf = signal === 'ESPERAR'
-        ? Math.max(rawConf, Math.min(45, Math.round(Math.abs(score) * 0.8 + 8)))
-        : Math.max(rawConf, 55);
+        ? Math.min(48, Math.max(12, Math.round(rawConf * 0.75 + paBoost * 0.35)))
+        : Math.max(rawConf, 60);
 
     return {
         signal,

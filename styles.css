@@ -596,84 +596,64 @@ html, body {
 }
 .btn-panic-reset:active { transform: scale(0.97); background: rgba(245, 158, 11, 0.28); }
 
-/* v9.2: Sin parpadeo en pre-señal/punto de estado + fuentes más grandes para móvil */
+/* v9.3: Sin parpadeo, fuente compacta en selectores y badge de estado al elegir activo */
 .pre-signal-bar,
 .pre-signal-bar.pre-urgent,
 .pulse-ring.ok .pulse-dot,
-.pulse-ring.work .pulse-dot {
+.pulse-ring.work .pulse-dot,
+.btn-spinner {
     animation: none !important;
 }
 
-.signal-hero {
+.signal-hero,
+.meter-fill,
+.winrate-fill,
+.pre-signal-bar {
     transition: none !important;
 }
 
-.hero-meta {
-    font-size: 0.92rem !important;
+.field-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    margin-bottom: 3px;
 }
-
-.hero-action {
-    font-size: 2.55rem !important;
-    line-height: 1.08 !important;
+.field-label-row label {
+    margin-bottom: 0 !important;
 }
-
-.hero-detail {
-    font-size: 0.92rem !important;
+.pair-status-badge {
+    font-size: 0.66rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    color: #cbd5e1;
+    white-space: nowrap;
 }
-
-.meter-head {
-    font-size: 1.08rem !important;
+.pair-status-badge.open {
+    background: rgba(16, 185, 129, 0.18);
+    color: #6ee7b7;
 }
-
-#heroScore {
-    font-size: 1.18rem !important;
-}
-
-.pre-signal-bar {
-    font-size: 0.88rem !important;
-    padding: 6px 12px !important;
-}
-
-.pre-auto-tag {
-    font-size: 0.74rem !important;
-}
-
-.field label {
-    font-size: 0.8rem !important;
+.pair-status-badge.closed {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
 }
 
 .field select {
-    font-size: 0.98rem !important;
-}
-
-.btn-primary {
-    font-size: 1.08rem !important;
-}
-
-.btn-ghost {
     font-size: 0.86rem !important;
+    padding: 8px 9px !important;
 }
-
-.panel-head {
-    font-size: 0.88rem !important;
+.hero-action {
+    font-size: 2.15rem !important;
+    line-height: 1.06 !important;
 }
-
-.st-label {
-    font-size: 0.78rem !important;
+.meter-head {
+    font-size: 0.96rem !important;
 }
-
-.st-val {
-    font-size: 1.04rem !important;
+#heroScore {
+    font-size: 1.02rem !important;
 }
-
-.reason-list {
-    font-size: 0.9rem !important;
-}
-
-.hist-item {
-    font-size: 0.84rem !important;
-}
-
-.hist-meta {
-    font-size: 0.76rem !important;
+.btn-primary {
+    font-size: 0.98rem !important;
 }

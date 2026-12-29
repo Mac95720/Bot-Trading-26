@@ -1,8 +1,8 @@
-const STORAGE_KEY = 'fx_pulse_td_key_v90';
-const PREF_PAIR = 'fx_pulse_pair_v90';
-const PREF_TF = 'fx_pulse_tf_v90';
-const PREF_PREC = 'fx_pulse_prec_v90';
-const TRADES_KEY = 'fx_pulse_trades_v90';
+const STORAGE_KEY = 'fx_pulse_td_key_v93';
+const PREF_PAIR = 'fx_pulse_pair_v93';
+const PREF_TF = 'fx_pulse_tf_v93';
+const PREF_PREC = 'fx_pulse_prec_v93';
+const TRADES_KEY = 'fx_pulse_trades_v93';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.2';
+const APP_VERSION = 'v9.3';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.2: CLASIFICACIÓN DE ACTIVOS, HORARIOS Y UMBRALES POR ACTIVO ---
+// --- v9.3: CLASIFICACIÓN DE ACTIVOS, HORARIOS Y UMBRALES POR ACTIVO ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -212,13 +212,7 @@ function updatePairSelectLabels() {
     if (!sel) return;
     Array.from(sel.options).forEach(opt => {
         if (!opt.dataset.baseLabel) opt.dataset.baseLabel = opt.textContent;
-        const sym = opt.value;
-        const cls = getAssetClass(sym);
-        let tag = '';
-        if (cls === 'crypto') tag = ' • 24/7';
-        else if (isAssetClosedNow(sym)) tag = ' • CERRADO (OTC)';
-        else tag = ' • ABIERTO';
-        opt.textContent = opt.dataset.baseLabel + tag;
+        opt.textContent = opt.dataset.baseLabel;
     });
 }
 
@@ -231,20 +225,34 @@ function checkMarketStatus(symbol) {
     const alertBox = document.getElementById('marketAlert');
     const alertTitle = document.getElementById('marketAlertTitle');
     const alertSub = document.getElementById('marketAlertSub');
+    const statusBadge = document.getElementById('pairMarketStatus');
 
-    if (isCryptoAsset(sym)) {
+    const cls = getAssetClass(sym);
+    const isClosed = cls === 'crypto' ? false : isAssetClosedNow(sym);
+
+    if (statusBadge) {
+        if (cls === 'crypto') {
+            statusBadge.textContent = '24/7';
+            statusBadge.className = 'pair-status-badge open';
+        } else if (isClosed) {
+            statusBadge.textContent = 'CERRADO (OTC)';
+            statusBadge.className = 'pair-status-badge closed';
+        } else {
+            statusBadge.textContent = 'ABIERTO';
+            statusBadge.className = 'pair-status-badge open';
+        }
+    }
+
+    if (cls === 'crypto') {
         alertBox.hidden = true;
         return false;
     }
-
-    const isClosed = isAssetClosedNow(sym);
-    updatePairSelectLabels();
 
     if (isClosed) {
         alertBox.hidden = false;
         alertTitle.textContent = `⛔ ACTIVO REAL CERRADO (${sym}) — SOLO OTC DEL BRÓKER`;
         alertSub.innerHTML =
-            'El mercado real de este activo está cerrado (fin de semana). Solo opera el <strong>OTC del bróker</strong>, cuyas cotizaciones no coinciden con Twelve Data.';
+            'El mercado real de este activo está cerrado. Solo opera el <strong>OTC del bróker</strong>, cuyas cotizaciones no coinciden con Twelve Data.';
     } else {
         alertBox.hidden = true;
     }
@@ -384,7 +392,6 @@ function tfSeconds(tf) {
 function startClock() {
     if (clockTimer) clearInterval(clockTimer);
     const update = () => {
-        checkMarketStatus();
         const tf = document.getElementById('tfSelect').value;
         const sec = tfSeconds(tf);
         const rem = sec - (Math.floor(Date.now() / 1000) % sec);
@@ -1066,7 +1073,7 @@ function startLiveCandleTicker() {
             liveCandleAnim.phase += 0.06;
             const copy = liveCandleAnim.candles.map(c => ({ ...c }));
             const last = copy[copy.length - 1];
-            const isClosedMarket = checkMarketStatus(document.getElementById('pairSelect').value);
+            const isClosedMarket = isAssetClosedNow(document.getElementById('pairSelect').value);
             const amp = isClosedMarket ? 0.00004 : 0.00012;
             const delta = Math.sin(liveCandleAnim.phase) * last.close * amp;
             last.close = last.close + delta;

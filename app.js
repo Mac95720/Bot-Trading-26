@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.5';
+const APP_VERSION = 'v9.5.3';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.5: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.5.3: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -215,18 +215,18 @@ function getMarketScheduleInfo(symbol) {
             isPreOpen: false,
             minutesToOpen: 0,
             secondsToOpen: 0,
-            badgeText: 'OPCIÓN BINARIA (24/7)',
+            badgeText: '24/7 OTC',
             badgeClass: 'open',
-            verdict: 'OPCIÓN BINARIA ACTIVA 24/7',
+            verdict: 'Mercado cripto 24/7 (habitualmente activo en binarias/OTC)',
             alertTitle: '',
             alertHtml: '',
-            detailHint: 'Opción Binaria 24/7.'
+            detailHint: 'Cripto 24/7 • Operable'
         };
     }
 
     const now = new Date();
     const dayUTC = now.getUTCDay();
-    const secToday = now.getUTCHours() * 3600 + now.getUTCMinutes() * 60 + now.getUTCSeconds();
+    const secToday = now.getUTCHours() * 3600 + now.getUTCDUTCMinutes ? 0 : now.getUTCMinutes() * 60 + now.getUTCSeconds();
     const weekSec = dayUTC * 86400 + secToday;
 
     if (cls === 'stock' || cls === 'index') {
@@ -241,12 +241,12 @@ function getMarketScheduleInfo(symbol) {
                 isPreOpen: false,
                 minutesToClose: Math.ceil(remCloseSec / 60),
                 secondsToOpen: 0,
-                badgeText: 'OPCIÓN BINARIA',
+                badgeText: 'ABIERTO',
                 badgeClass: 'open',
-                verdict: 'OPCIÓN BINARIA ABIERTA',
+                verdict: `Mercado abierto • Cierra en ${formatDurationSeconds(remCloseSec)}`,
                 alertTitle: '',
                 alertHtml: '',
-                detailHint: `Opción Binaria abierta (cierra en ${formatDurationSeconds(remCloseSec)}).`
+                detailHint: `Abierto (cierra en ${formatDurationSeconds(remCloseSec)})`
             };
         }
 
@@ -268,11 +268,11 @@ function getMarketScheduleInfo(symbol) {
             isPreOpen,
             minutesToOpen: minsToOpen,
             secondsToOpen: secToOpen,
-            badgeText: `OPCIÓN BINARIA CERRADA • ABRE EN ${countdownTxt}`,
+            badgeText: `CERRADA • ${countdownTxt}`,
             badgeClass: isPreOpen ? 'preopen' : 'closed',
-            verdict: `Opción Binaria cerrada • Abre en ${countdownTxt}`,
-            alertTitle: `⛔ OPCIÓN BINARIA CERRADA (${symbol}) — ABRE EN ${countdownTxt}`,
-            alertHtml: `Este activo no está disponible como Opción Binaria ahora: faltan <strong>${countdownTxt}</strong> para abrir.`
+            verdict: `Cerrada en real • Abre en ${countdownTxt}`,
+            alertTitle: `⛔ NO OPERAR REAL (${symbol}) • ABRE EN ${countdownTxt}`,
+            alertHtml: `Mercado real cerrado. Evita entrar en binaria real; solo <strong>OTC</strong>.`
         };
     }
 
@@ -290,12 +290,12 @@ function getMarketScheduleInfo(symbol) {
             isPreOpen: false,
             minutesToClose: Math.ceil(remCloseSec / 60),
             secondsToOpen: 0,
-            badgeText: 'OPCIÓN BINARIA',
+            badgeText: 'ABIERTO',
             badgeClass: 'open',
-            verdict: 'OPCIÓN BINARIA ABIERTA',
+            verdict: `Mercado abierto • Cierra en ${formatDurationSeconds(remCloseSec)}`,
             alertTitle: '',
             alertHtml: '',
-            detailHint: `Opción Binaria abierta (cierra en ${formatDurationSeconds(remCloseSec)}).`
+            detailHint: `Abierto (cierra en ${formatDurationSeconds(remCloseSec)})`
         };
     }
 
@@ -310,11 +310,11 @@ function getMarketScheduleInfo(symbol) {
         isPreOpen,
         minutesToOpen: minsToOpen,
         secondsToOpen: secToOpen,
-        badgeText: `OPCIÓN BINARIA CERRADA • ABRE EN ${countdownTxt}`,
+        badgeText: `CERRADA • ${countdownTxt}`,
         badgeClass: isPreOpen ? 'preopen' : 'closed',
-        verdict: `Opción Binaria cerrada • Abre en ${countdownTxt}`,
-        alertTitle: `⛔ OPCIÓN BINARIA CERRADA (${symbol}) — ABRE EN ${countdownTxt}`,
-        alertHtml: `Opción Binaria cerrada: faltan <strong>${countdownTxt}</strong> para abrir (domingo 22:00 UTC).`
+        verdict: `Cerrada en real • Abre en ${countdownTxt}`,
+        alertTitle: `⛔ NO OPERAR REAL (${symbol}) • ABRE EN ${countdownTxt}`,
+        alertHtml: `Mercado real cerrado. Si cotiza en el bróker, es <strong>OTC</strong>.`
     };
 }
 

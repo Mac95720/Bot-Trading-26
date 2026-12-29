@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.6.0';
+const APP_VERSION = 'v9.6.1';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.6.0: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.6.1: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -206,102 +206,35 @@ function formatDurationSeconds(totalSec) {
     return `${s}s`;
 }
 
-// --- v9.6: HORARIOS POR PAÍS / BOLSA (IANA TIMEZONES) PARA BINARIAS / TEMPORALIDAD ---
+// --- v9.6.1: HORARIOS POR MERCADO (FX 24/5, BOLSA EE.UU., METALES, CRIPTO) ---
 const MARKET_SESSIONS = {
-    // EE.UU. (NYSE / NASDAQ): Lun-Vie 09:30-16:00 America/New_York
+    FX_24_5: {
+        label: 'Forex Global (24/5)',
+        tz: 'UTC',
+        badgeShort: '24/5 FX'
+    },
     US_EQUITY: {
         label: 'EE.UU. (NYSE/NASDAQ)',
         tz: 'America/New_York',
         days: [1, 2, 3, 4, 5],
         openMin: 9 * 60 + 30,
-        closeMin: 16 * 60
+        closeMin: 16 * 60,
+        badgeShort: 'NYSE/NASDAQ'
     },
-    // Chile (Santiago / FX local): Lun-Vie 09:00-17:30 America/Santiago
-    CL_FX: {
-        label: 'Chile (Santiago)',
-        tz: 'America/Santiago',
-        days: [1, 2, 3, 4, 5],
-        openMin: 9 * 60,
-        closeMin: 17 * 60 + 30
-    },
-    // México (BMV / FX local): Lun-Vie 08:30-15:00 America/Mexico_City
-    MX_FX: {
-        label: 'México (BMV)',
-        tz: 'America/Mexico_City',
-        days: [1, 2, 3, 4, 5],
-        openMin: 8 * 60 + 30,
-        closeMin: 15 * 60
-    },
-    // Europa / Londres (FX principal): Lun-Vie 08:00-17:00 Europe/London
-    UK_FX: {
-        label: 'Reino Unido (Londres)',
-        tz: 'Europe/London',
-        days: [1, 2, 3, 4, 5],
-        openMin: 8 * 60,
-        closeMin: 17 * 60
-    },
-    // Japón / Tokio (JPY): Lun-Vie 09:00-15:00 Asia/Tokyo
-    JP_FX: {
-        label: 'Japón (Tokio)',
-        tz: 'Asia/Tokyo',
-        days: [1, 2, 3, 4, 5],
-        openMin: 9 * 60,
-        closeMin: 15 * 60
-    },
-    // Australia / Sídney (AUD): Lun-Vie 09:00-16:00 Australia/Sydney
-    AU_FX: {
-        label: 'Australia (Sídney)',
-        tz: 'Australia/Sydney',
-        days: [1, 2, 3, 4, 5],
-        openMin: 9 * 60,
-        closeMin: 16 * 60
-    },
-    // Nueva Zelanda / Wellington (NZD): Lun-Vie 09:00-17:00 Pacific/Auckland
-    NZ_FX: {
-        label: 'N. Zelanda (Auckland)',
-        tz: 'Pacific/Auckland',
-        days: [1, 2, 3, 4, 5],
-        openMin: 9 * 60,
-        closeMin: 17 * 60
-    },
-    // Canadá / Toronto (CAD): Lun-Vie 09:30-16:00 America/Toronto
-    CA_FX: {
-        label: 'Canadá (Toronto)',
-        tz: 'America/Toronto',
-        days: [1, 2, 3, 4, 5],
-        openMin: 9 * 60 + 30,
-        closeMin: 16 * 60
-    },
-    // Suiza / Zúrich (CHF): Lun-Vie 09:00-17:20 Europe/Zurich
-    CH_FX: {
-        label: 'Suiza (Zúrich)',
-        tz: 'Europe/Zurich',
-        days: [1, 2, 3, 4, 5],
-        openMin: 9 * 60,
-        closeMin: 17 * 60 + 20
-    },
-    // Materias primas / Energía (NYMEX / COMEX): Lun-Vie 00:00-23:00 America/New_York
     US_CMD: {
         label: 'EE.UU. (NYMEX/COMEX)',
         tz: 'America/New_York',
         days: [1, 2, 3, 4, 5],
         openMin: 0,
-        closeMin: 23 * 60
+        closeMin: 23 * 60,
+        badgeShort: 'COMEX/NYMEX'
     }
 };
 
 function getSymbolSessionKey(symbol) {
     if (STOCK_SYMBOLS.includes(symbol) || INDEX_SYMBOLS.includes(symbol)) return 'US_EQUITY';
     if (COMMODITY_SYMBOLS.includes(symbol)) return 'US_CMD';
-    if (symbol === 'USD/CLP') return 'CL_FX';
-    if (symbol === 'USD/MXN') return 'MX_FX';
-    if (symbol.includes('JPY')) return 'JP_FX';
-    if (symbol.includes('GBP')) return 'UK_FX';
-    if (symbol.includes('AUD')) return 'AU_FX';
-    if (symbol.includes('NZD')) return 'NZ_FX';
-    if (symbol.includes('CAD')) return 'CA_FX';
-    if (symbol.includes('CHF')) return 'CH_FX';
-    return 'US_EQUITY';
+    return 'FX_24_5';
 }
 
 function getZonedTimeParts(tz, dateObj = new Date()) {
@@ -342,9 +275,57 @@ function getMarketScheduleInfo(symbol) {
     }
 
     const key = getSymbolSessionKey(symbol);
-    const sess = MARKET_SESSIONS[key] || MARKET_SESSIONS.US_EQUITY;
     const now = new Date();
-    const { day, mins, secToday } = getZonedTimeParts(sess.tz, now);
+
+    // Forex 24/5: abre Domingo 22:00 UTC, cierra Viernes 22:00 UTC
+    if (key === 'FX_24_5') {
+        const dayUTC = now.getUTCDay();
+        const secUTC = now.getUTCHours() * 3600 + now.getUTCMinutes() * 60 + now.getUTCSeconds();
+        const weekSec = dayUTC * 86400 + secUTC;
+        const closeWeekSec = 5 * 86400 + 22 * 3600;
+        const openWeekSec = 7 * 86400 + 22 * 3600;
+        const sunOpenSec = 22 * 3600;
+        const isClosed = weekSec >= closeWeekSec || (dayUTC === 0 && secUTC < sunOpenSec);
+
+        if (!isClosed) {
+            const isExotic = symbol === 'USD/CLP' || symbol === 'USD/MXN';
+            return {
+                state: 'OPEN',
+                isClosed: false,
+                isPreOpen: false,
+                minutesToClose: Math.ceil((closeWeekSec - weekSec) / 60),
+                secondsToOpen: 0,
+                badgeText: isExotic ? '24/5 FX • OTC/REF' : 'ABIERTO • 24/5 FX',
+                badgeClass: 'open',
+                verdict: isExotic
+                    ? 'Referencia FX 24/5 (en bróker suele cotizar como OTC)'
+                    : 'Mercado Forex abierto 24/5 (puede haber variante OTC en bróker)',
+                alertTitle: '',
+                alertHtml: '',
+                detailHint: 'Forex 24/5'
+            };
+        }
+
+        const secToOpen = weekSec >= closeWeekSec ? (openWeekSec - weekSec) : (sunOpenSec - secUTC);
+        const minsToOpen = Math.ceil(secToOpen / 60);
+        const isPreOpen = secToOpen > 0 && secToOpen <= 7200;
+        const countdownTxt = formatDurationSeconds(secToOpen);
+        return {
+            state: isPreOpen ? 'PRE_OPEN' : 'CLOSED',
+            isClosed: true,
+            isPreOpen,
+            minutesToOpen: minsToOpen,
+            secondsToOpen: secToOpen,
+            badgeText: `CERRADO • ${countdownTxt}`,
+            badgeClass: isPreOpen ? 'preopen' : 'closed',
+            verdict: `Forex cerrado en fin de semana • Abre en ${countdownTxt}`,
+            alertTitle: `⛔ FOREX CERRADO • ABRE EN ${countdownTxt}`,
+            alertHtml: `Mercado Forex cerrado por fin de semana. Si el bróker lo muestra, es <strong>OTC</strong>.`
+        };
+    }
+
+    const sess = MARKET_SESSIONS[key] || MARKET_SESSIONS.US_EQUITY;
+    const { day, secToday } = getZonedTimeParts(sess.tz, now);
     const openSec = sess.openMin * 60;
     const closeSec = sess.closeMin * 60;
     const isWeekday = sess.days.includes(day);
@@ -357,7 +338,7 @@ function getMarketScheduleInfo(symbol) {
             isPreOpen: false,
             minutesToClose: Math.ceil(remCloseSec / 60),
             secondsToOpen: 0,
-            badgeText: `ABIERTO • ${sess.tz.split('/')[1].replace('_', ' ')}`,
+            badgeText: `ABIERTO • ${sess.badgeShort}`,
             badgeClass: 'open',
             verdict: `${sess.label} abierto • Cierra en ${formatDurationSeconds(remCloseSec)}`,
             alertTitle: '',
@@ -366,7 +347,6 @@ function getMarketScheduleInfo(symbol) {
         };
     }
 
-    // Calcular segundos hasta próxima apertura en la zona horaria del país
     let secToOpen = 0;
     if (isWeekday && secToday < openSec) {
         secToOpen = openSec - secToday;
@@ -394,7 +374,7 @@ function getMarketScheduleInfo(symbol) {
         badgeClass: isPreOpen ? 'preopen' : 'closed',
         verdict: `${sess.label} cerrado • Abre en ${countdownTxt}`,
         alertTitle: `⛔ FUERA DE HORARIO (${sess.label}) • ABRE EN ${countdownTxt}`,
-        alertHtml: `Horario local de <strong>${sess.label}</strong> cerrado. Si el bróker lo muestra en este momento, suele ser contrato OTC o fuera de sesión.`
+        alertHtml: `Horario de <strong>${sess.label}</strong> cerrado. Si el bróker lo muestra en este momento, suele ser contrato OTC o fuera de sesión.`
     };
 }
 
@@ -1578,6 +1558,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
     document.getElementById('pairSelect').addEventListener('change', (e) => {
         try { localStorage.setItem(PREF_PAIR, e.target.value); } catch (err) {}
+        const hp = document.getElementById('heroPair');
+        if (hp) hp.textContent = e.target.value;
         checkMarketStatus(e.target.value);
         // Manual estricto: no dispara al cambiar selectores
     });

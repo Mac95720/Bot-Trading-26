@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.6.6';
+const APP_VERSION = 'v9.6.7';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.6.6: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.6.7: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -206,7 +206,7 @@ function formatDurationSeconds(totalSec) {
     return `${s}s`;
 }
 
-// --- v9.6.6: HORARIOS LOCALES DE MERCADO REAL + CUENTA REGRESIVA POR PAÍS ---
+// --- v9.6.7: HORARIOS LOCALES DE MERCADO REAL + CUENTA REGRESIVA POR PAÍS ---
 const MARKET_SESSIONS = {
     FX_24_5: {
         label: 'Forex Global (24/5)',
@@ -1405,6 +1405,7 @@ function analyzeWhenCandleCloses() {
 }
 
 async function analyzeNow(keyOverride) {
+    const isPostCloseConfirm = !!(keyOverride && typeof keyOverride === 'object' && keyOverride.isPostCloseConfirm);
     if (isAnalyzing) return;
     isAnalyzing = true;
     const key = (typeof keyOverride === 'string' && keyOverride.trim() ? keyOverride : (loadKey() || document.getElementById('apiKeyInput').value || '')).trim();
@@ -1491,8 +1492,10 @@ async function analyzeNow(keyOverride) {
                     : `Sin confluencia • ${res.paSummary}`);
         }
 
-        playSignalAlert(res.signal);
-        playSignalSound(res.signal);
+        if (!isPostCloseConfirm) {
+            playSignalAlert(res.signal);
+            playSignalSound(res.signal);
+        }
 
         document.getElementById('heroPrice').textContent = res.stats.price;
         document.getElementById('heroScore').textContent = `${res.confidence}%`;
@@ -1671,9 +1674,9 @@ window.addEventListener('DOMContentLoaded', () => {
         } else {
             if (armTimeout) { clearTimeout(armTimeout); armTimeout = null; }
             autoActive = true;
-            autoTimer = scheduleCandleCloseAuto(() => {
+            autoTimer = scheduleCandleCloseAuto((opts) => {
                 if (!autoActive) return;
-                if (loadKey()) analyzeNow();
+                if (loadKey()) analyzeNow(opts);
             });
             btn.classList.add('on');
             btn.textContent = 'Auto cierre vela: ON';

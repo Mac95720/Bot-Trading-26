@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.6.4';
+const APP_VERSION = 'v9.6.5';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.6.4: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.6.5: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -206,7 +206,7 @@ function formatDurationSeconds(totalSec) {
     return `${s}s`;
 }
 
-// --- v9.6.4: HORARIOS LOCALES DE MERCADO REAL + CUENTA REGRESIVA POR PAÍS ---
+// --- v9.6.5: HORARIOS LOCALES DE MERCADO REAL + CUENTA REGRESIVA POR PAÍS ---
 const MARKET_SESSIONS = {
     FX_24_5: {
         label: 'Forex Global (24/5)',
@@ -1103,27 +1103,30 @@ function evaluatePendingTrades(pair, tf, candles) {
         if (t.status !== 'PENDIENTE') return;
         if (t.pair !== pair || t.tf !== tf) return;
 
-        // Bloqueo estricto por reloj: no evaluar hasta que cierre la vela T+1 + 2s de margen
-        if (t.expiresAtMs && nowMs < (t.expiresAtMs + 2000)) return;
-
         const idx = candles.findIndex(c => c.time === t.candleTime);
-        // Además exigir que exista la vela T+1 YA CERRADA en la respuesta de Twelve Data
-        if (idx !== -1 && (idx + 1) < (candles.length - 1)) {
-            const nextCandle = candles[idx + 1];
-            const refClose = t.refClosePrice ?? t.entryPrice;
-            const nextClose = nextCandle.close;
-            if (nextClose === refClose) {
-                t.exitPrice = nextClose;
-                t.evalTime = nextCandle.time;
-                t.status = 'FALLO';
-            } else {
-                const isWin = t.signal === 'COMPRA' ? nextClose > refClose : nextClose < refClose;
-                t.exitPrice = nextClose;
-                t.evalTime = nextCandle.time;
-                t.status = isWin ? 'ACIERTO' : 'FALLO';
-            }
-            changed = true;
+        if (idx === -1 || (idx + 1) >= candles.length) return;
+
+        const nextCandle = candles[idx + 1];
+        const hasNewerClosedCandle = (idx + 1) < (candles.length - 1);
+        const clockReady = !t.expiresAtMs || nowMs >= (t.expiresAtMs + 500);
+
+        // Evaluar en cuanto cierre T+1: si ya entró una vela posterior en Twelve Data, o si el reloj ya pasó T+1 + 500ms
+        if (!hasNewerClosedCandle && !clockReady) return;
+        if (t.expiresAtMs && nowMs < (t.expiresAtMs - 1500) && !hasNewerClosedCandle) return;
+
+        const refClose = t.refClosePrice ?? t.entryPrice;
+        const nextClose = nextCandle.close;
+        if (nextClose === refClose) {
+            t.exitPrice = nextClose;
+            t.evalTime = nextCandle.time;
+            t.status = 'FALLO';
+        } else {
+            const isWin = t.signal === 'COMPRA' ? nextClose > refClose : nextClose < refClose;
+            t.exitPrice = nextClose;
+            t.evalTime = nextCandle.time;
+            t.status = isWin ? 'ACIERTO' : 'FALLO';
         }
+        changed = true;
     });
 
     if (changed) saveTrades(trades);
@@ -1560,7 +1563,7 @@ window.addEventListener('DOMContentLoaded', () => {
     }
 
     // Evaluador automático en segundo plano cada 45s para actualizar aciertos/fallos sin recargar
-    evalTimer = setInterval(backgroundEvaluatePending, 45000);
+    evalTimer = setInterval(backgroundEvaluatePending, 15000);
 
     document.getElementById('btnConnect').addEventListener('click', () => {
         const k = document.getElementById('apiKeyInput').value.trim();

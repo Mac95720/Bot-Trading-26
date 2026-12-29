@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.6.2';
+const APP_VERSION = 'v9.6.3';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.6.2: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.6.3: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -206,7 +206,7 @@ function formatDurationSeconds(totalSec) {
     return `${s}s`;
 }
 
-// --- v9.6.2: HORARIOS LOCALES DE MERCADO REAL + CUENTA REGRESIVA POR PAÍS ---
+// --- v9.6.3: HORARIOS LOCALES DE MERCADO REAL + CUENTA REGRESIVA POR PAÍS ---
 const MARKET_SESSIONS = {
     FX_24_5: {
         label: 'Forex Global (24/5)',
@@ -1086,26 +1086,42 @@ function evaluateCandles(candles) {
     };
 }
 
-// --- AUTO-EVALUACIÓN DE SEÑALES (REFERENCIA = CIERRE VELA T vs CIERRE VELA T+1) ---
+// --- AUTO-EVALUACIÓN ESTRICTA DE SEÑALES (VELA T CERRADA → VELA T+1 CERRADA) ---
+function getCurrentCandleCloseMs(tf) {
+    const sec = tfSeconds(tf);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const rem = sec - (nowSec % sec);
+    return (nowSec + rem) * 1000;
+}
+
 function evaluatePendingTrades(pair, tf, candles) {
     const trades = loadTrades();
     let changed = false;
-    const lastCandle = candles[candles.length - 1];
+    const nowMs = Date.now();
 
     trades.forEach(t => {
         if (t.status !== 'PENDIENTE') return;
         if (t.pair !== pair || t.tf !== tf) return;
 
+        // Bloqueo estricto por reloj: no evaluar hasta que cierre la vela T+1 + 2s de margen
+        if (t.expiresAtMs && nowMs < (t.expiresAtMs + 2000)) return;
+
         const idx = candles.findIndex(c => c.time === t.candleTime);
-        // Solo evaluar cuando exista al menos una vela posterior YA CERRADA (idx + 1 < candles.length - 1)
+        // Además exigir que exista la vela T+1 YA CERRADA en la respuesta de Twelve Data
         if (idx !== -1 && (idx + 1) < (candles.length - 1)) {
             const nextCandle = candles[idx + 1];
             const refClose = t.refClosePrice ?? t.entryPrice;
             const nextClose = nextCandle.close;
-            const isWin = t.signal === 'COMPRA' ? nextClose > refClose : nextClose < refClose;
-            t.exitPrice = nextClose;
-            t.evalTime = nextCandle.time;
-            t.status = isWin ? 'ACIERTO' : 'FALLO';
+            if (nextClose === refClose) {
+                t.exitPrice = nextClose;
+                t.evalTime = nextCandle.time;
+                t.status = 'FALLO';
+            } else {
+                const isWin = t.signal === 'COMPRA' ? nextClose > refClose : nextClose < refClose;
+                t.exitPrice = nextClose;
+                t.evalTime = nextCandle.time;
+                t.status = isWin ? 'ACIERTO' : 'FALLO';
+            }
             changed = true;
         }
     });
@@ -1119,6 +1135,11 @@ function recordSignal(pair, tf, signal, refClosePrice, candleTime, confidence, i
     const trades = loadTrades();
     if (trades.some(t => t.pair === pair && t.tf === tf && t.candleTime === candleTime)) return;
 
+    const secMs = tfSeconds(tf) * 1000;
+    // La vela T termina al cierre del intervalo actual; la vela T+1 termina un intervalo después
+    const currentCloseMs = getCurrentCandleCloseMs(tf);
+    const expiresAtMs = currentCloseMs + secMs;
+
     trades.unshift({
         id: Date.now(),
         pair,
@@ -1128,6 +1149,7 @@ function recordSignal(pair, tf, signal, refClosePrice, candleTime, confidence, i
         exitPrice: null,
         evalTime: null,
         candleTime,
+        expiresAtMs,
         confidence,
         isClosed: !!isClosed,
         status: 'PENDIENTE'
@@ -1203,7 +1225,12 @@ function renderPerformance() {
 
     histList.innerHTML = trades.slice(0, 15).map(t => {
         const badgeCls = t.status === 'ACIERTO' ? 'hb-win' : t.status === 'FALLO' ? 'hb-loss' : 'hb-pend';
-        const badgeTxt = t.status === 'ACIERTO' ? '✓ ACIERTO' : t.status === 'FALLO' ? '✗ FALLO' : '⏳ PENDIENTE';
+        let pendLabel = '⏳ PENDIENTE';
+        if (t.status === 'PENDIENTE' && t.expiresAtMs) {
+            const remS = Math.ceil((t.expiresAtMs - Date.now()) / 1000);
+            pendLabel = remS > 0 ? `⏳ ${remS}s` : '⏳ VALIDANDO';
+        }
+        const badgeTxt = t.status === 'ACIERTO' ? '✓ ACIERTO' : t.status === 'FALLO' ? '✗ FALLO' : pendLabel;
         const ref = (t.refClosePrice ?? 0).toFixed(5);
         const exitTxt = t.exitPrice !== null ? ` → ${t.exitPrice.toFixed(5)}` : '';
         const tag = t.isClosed ? ' [OTC/CERRADO]' : '';
@@ -1419,9 +1446,9 @@ async function analyzeNow(keyOverride) {
         renderHistoricalPill(candles);
         syncSpectrumWithBoard(res.signal, res.confidence);
 
-        // Referencia = cierre de la vela actual (T) para comparar contra cierre de la vela siguiente (T+1)
-                const closedRefCandle = candles.length >= 2 ? candles[candles.length - 2] : candles[candles.length - 1];
-        recordSignal(pair, tf, res.signal, closedRefCandle.close, closedRefCandle.time, res.confidence, isClosed);
+        // Referencia = vela T analizada (la que está por cerrar); se evaluará solo cuando cierre T+1
+        const targetCandle = candles[candles.length - 1];
+        recordSignal(pair, tf, res.signal, targetCandle.close, targetCandle.time, res.confidence, isClosed);
         renderPerformance();
 
         const hero = document.getElementById('signalHero');

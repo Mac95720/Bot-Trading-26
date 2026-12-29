@@ -3,6 +3,8 @@ const PREF_PAIR = 'fx_pulse_pair_v93';
 const PREF_TF = 'fx_pulse_tf_v93';
 const PREF_PREC = 'fx_pulse_prec_v93';
 const TRADES_KEY = 'fx_pulse_trades_v93';
+const PREF_EXPIRY = 'fx_pulse_expiry_v96';
+const PREF_FEED = 'fx_pulse_feed_v96';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -10,6 +12,21 @@ const PRECISION_CONFIG = {
     pro:        { threshold: 38, label: 'Pro' },
     quirurgico: { threshold: 52, label: 'Quirúrgico' }
 };
+
+
+function getBinaryExpiryInfo(tf) {
+    const sel = document.getElementById('expirySelect');
+    const exp = sel ? sel.value : '1m';
+    const expSecMap = { '1m': 60, '2m': 120, '5m': 300 };
+    const expSec = expSecMap[exp] || 60;
+    const nowSec = Math.floor(Date.now() / 1000);
+    const rem = expSec - (nowSec % expSec);
+    const endDate = new Date((nowSec + rem) * 1000);
+    const hh = String(endDate.getHours()).padStart(2, '0');
+    const mm = String(endDate.getMinutes()).padStart(2, '0');
+    const ss = String(endDate.getSeconds()).padStart(2, '0');
+    return { exp, expSec, rem, endLabel: `${hh}:${mm}:${ss}` };
+}
 
 function getPrecisionConfig() {
     const sel = document.getElementById('precisionSelect');
@@ -67,7 +84,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.5';
+const APP_VERSION = 'v9.6';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +182,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.5: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.6: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -1277,6 +1294,9 @@ async function analyzeNow(keyOverride) {
 
     document.getElementById('heroPair').textContent = pair;
     document.getElementById('heroTf').textContent = tf;
+    const expInfo = getBinaryExpiryInfo(tf);
+    const expEl = document.getElementById('heroExpiry');
+    if (expEl) expEl.textContent = `EXP ${expInfo.exp}`;
 
     const isClosed = checkMarketStatus(pair);
 
@@ -1558,6 +1578,29 @@ window.addEventListener('DOMContentLoaded', () => {
             releaseManualAnalyzeButton('panic-reset', true);
             const lastUpd = document.getElementById('lastUpdate');
             if (lastUpd) lastUpd.textContent = 'Botón y Auto reseteados';
+        });
+    }
+
+
+    const expSel = document.getElementById('expirySelect');
+    if (expSel) {
+        const savedExp = (() => { try { return localStorage.getItem(PREF_EXPIRY); } catch (e) { return null; } })();
+        if (savedExp) expSel.value = savedExp;
+        const expEl = document.getElementById('heroExpiry');
+        if (expEl) expEl.textContent = `EXP ${expSel.value}`;
+        expSel.addEventListener('change', (e) => {
+            try { localStorage.setItem(PREF_EXPIRY, e.target.value); } catch (err) {}
+            const el = document.getElementById('heroExpiry');
+            if (el) el.textContent = `EXP ${e.target.value}`;
+        });
+    }
+    const feedSel = document.getElementById('feedModeSelect');
+    if (feedSel) {
+        const savedFeed = (() => { try { return localStorage.getItem(PREF_FEED); } catch (e) { return null; } })();
+        if (savedFeed) feedSel.value = savedFeed;
+        feedSel.addEventListener('change', (e) => {
+            try { localStorage.setItem(PREF_FEED, e.target.value); } catch (err) {}
+            checkMarketStatus();
         });
     }
 

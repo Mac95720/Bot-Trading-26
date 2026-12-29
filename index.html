@@ -11,7 +11,7 @@
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=9.5.2">
+    <link rel="stylesheet" href="styles.css?v=9.5.4">
 </head>
 <body>
 
@@ -163,6 +163,14 @@
             </div>
         </section>
 
+        <!-- AVISO DE MERCADO CERRADO / SOLO OTC (DEBAJO DEL CONTADOR, EN ROJO) -->
+        <section class="market-alert market-closed" id="marketAlert" hidden>
+            <div class="alert-title" id="marketAlertTitle">⛔ ACTIVO REAL CERRADO — SOLO OTC DEL BRÓKER</div>
+            <div class="alert-sub" id="marketAlertSub">
+                El mercado real de este activo está cerrado. En este horario solo opera el <strong>OTC del bróker</strong> (no reflejado en Twelve Data).
+            </div>
+        </section>
+
         <!-- ESTADÍSTICAS DE ACIERTOS Y FALLOS (AUTO-EVALUACIÓN EN VIVO) -->
         <section class="panel stats-track-panel">
             <div class="panel-head">
@@ -201,13 +209,7 @@
             </div>
         </section>
 
-        <!-- AVISO DE MERCADO CERRADO / SOLO OTC (DEBAJO DEL CONTADOR, EN ROJO) -->
-        <section class="market-alert market-closed" id="marketAlert" hidden>
-            <div class="alert-title" id="marketAlertTitle">⛔ ACTIVO REAL CERRADO — SOLO OTC DEL BRÓKER</div>
-            <div class="alert-sub" id="marketAlertSub">
-                El mercado real de este activo está cerrado. En este horario solo opera el <strong>OTC del bróker</strong> (no reflejado en Twelve Data).
-            </div>
-        </section>
+        
 
         <!-- GRÁFICO DE VELAS -->
         <section class="panel chart-panel">
@@ -323,8 +325,8 @@
         </section>
     </div>
 
-    <script src="price-action-engine.js?v=9.5.2"></script>
-    <script src="app.js?v=9.5.2"></script>
+    <script src="price-action-engine.js?v=9.5.4"></script>
+    <script src="app.js?v=9.5.4"></script>
         <footer class="app-credits" id="appCredits">
             <div><strong>FX Signal Pulse v9.5.4 PRO</strong> • Autor: <strong>Marco Carvacho E.</strong></div>
             <div>Diseñado con Gemini, GitHub y Twelve Data</div>

@@ -7,11 +7,11 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v9.6 PRO</title>
+    <title>FX Signal Pulse • v9.5 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=9.6">
+    <link rel="stylesheet" href="styles.css?v=9.4">
 </head>
 <body>
 
@@ -23,7 +23,7 @@
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v9.6</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v9.5</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
@@ -41,8 +41,6 @@
                 <span id="heroTf">5min</span>
                 <span class="dot-sep">•</span>
                 <span id="heroPrice">-.-----</span>
-                <span class="dot-sep">•</span>
-                <span id="heroExpiry">EXP 1m</span>
             </div>
 
             <div class="hero-action" id="heroAction">ESPERAR</div>
@@ -139,24 +137,6 @@
             </div>
 
             
-                        <div class="select-grid" style="margin-bottom: 10px;">
-                <div class="field">
-                    <label for="expirySelect">Expiración Binarias</label>
-                    <select id="expirySelect">
-                        <option value="1m" selected>1 min (cierre T+1)</option>
-                        <option value="2m">2 min (2 velas)</option>
-                        <option value="5m">5 min (5 velas)</option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label for="feedModeSelect">Tipo de Feed / Mercado</label>
-                    <select id="feedModeSelect">
-                        <option value="auto" selected>Auto (Real / OTC aviso)</option>
-                        <option value="real">Mercado Real (Twelve Data)</option>
-                        <option value="otc">Bitácora OTC (manual)</option>
-                    </select>
-                </div>
-            </div>
             <div class="field" style="margin-bottom: 10px;">
                 <label for="precisionSelect">Precisión / Sensibilidad del Análisis</label>
                 <select id="precisionSelect">
@@ -328,7 +308,7 @@
                 <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
             </div>
             <div class="version-check-row">
-                <span id="versionStatusText" class="version-status-text">Versión instalada: v9.6</span>
+                <span id="versionStatusText" class="version-status-text">Versión instalada: v9.5</span>
                 <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Verificar versión</button>
             </div>
             <div class="uninstall-tip" id="uninstallTip" hidden>
@@ -343,10 +323,10 @@
         </section>
     </div>
 
-    <script src="price-action-engine.js?v=9.6"></script>
-    <script src="app.js?v=9.6"></script>
+    <script src="price-action-engine.js?v=9.4"></script>
+    <script src="app.js?v=9.4"></script>
         <footer class="app-credits" id="appCredits">
-            <div><strong>FX Signal Pulse v9.6 PRO</strong> • Autor: <strong>Marco Carvacho E.</strong></div>
+            <div><strong>FX Signal Pulse v9.5 PRO</strong> • Autor: <strong>Marco Carvacho E.</strong></div>
             <div>Diseñado con Gemini, GitHub y Twelve Data</div>
         </footer>
 </body>

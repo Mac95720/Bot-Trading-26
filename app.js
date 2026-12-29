@@ -3,8 +3,6 @@ const PREF_PAIR = 'fx_pulse_pair_v93';
 const PREF_TF = 'fx_pulse_tf_v93';
 const PREF_PREC = 'fx_pulse_prec_v93';
 const TRADES_KEY = 'fx_pulse_trades_v93';
-const PREF_EXPIRY = 'fx_pulse_expiry_v96';
-const PREF_FEED = 'fx_pulse_feed_v96';
 
 const PRECISION_CONFIG = {
     rapido:     { threshold: 15, label: 'Rápido' },
@@ -12,21 +10,6 @@ const PRECISION_CONFIG = {
     pro:        { threshold: 38, label: 'Pro' },
     quirurgico: { threshold: 52, label: 'Quirúrgico' }
 };
-
-
-function getBinaryExpiryInfo(tf) {
-    const sel = document.getElementById('expirySelect');
-    const exp = sel ? sel.value : '1m';
-    const expSecMap = { '1m': 60, '2m': 120, '5m': 300 };
-    const expSec = expSecMap[exp] || 60;
-    const nowSec = Math.floor(Date.now() / 1000);
-    const rem = expSec - (nowSec % expSec);
-    const endDate = new Date((nowSec + rem) * 1000);
-    const hh = String(endDate.getHours()).padStart(2, '0');
-    const mm = String(endDate.getMinutes()).padStart(2, '0');
-    const ss = String(endDate.getSeconds()).padStart(2, '0');
-    return { exp, expSec, rem, endLabel: `${hh}:${mm}:${ss}` };
-}
 
 function getPrecisionConfig() {
     const sel = document.getElementById('precisionSelect');
@@ -84,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.6';
+const APP_VERSION = 'v9.5';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -182,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.6: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.5: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -232,20 +215,18 @@ function getMarketScheduleInfo(symbol) {
             isPreOpen: false,
             minutesToOpen: 0,
             secondsToOpen: 0,
-            badgeText: '24/7',
+            badgeText: 'OPCIÓN BINARIA (24/7)',
             badgeClass: 'open',
-            verdict: 'OPERAR CON PRECAUCIÓN',
+            verdict: 'OPCIÓN BINARIA ACTIVA 24/7',
             alertTitle: '',
             alertHtml: '',
-            detailHint: 'Mercado cripto 24/7 (no depende de horario OTC).'
+            detailHint: 'Opción Binaria 24/7.'
         };
     }
 
     const now = new Date();
     const dayUTC = now.getUTCDay();
     const secToday = now.getUTCHours() * 3600 + now.getUTCMinutes() * 60 + now.getUTCSeconds();
-    const totalMin = now.getUTCHours() * 60 + now.getUTCMinutes();
-    const weekMin = dayUTC * 1440 + totalMin;
     const weekSec = dayUTC * 86400 + secToday;
 
     if (cls === 'stock' || cls === 'index') {
@@ -260,12 +241,12 @@ function getMarketScheduleInfo(symbol) {
                 isPreOpen: false,
                 minutesToClose: Math.ceil(remCloseSec / 60),
                 secondsToOpen: 0,
-                badgeText: 'ABIERTO',
+                badgeText: 'OPCIÓN BINARIA',
                 badgeClass: 'open',
-                verdict: 'MERCADO REAL ABIERTO',
+                verdict: 'OPCIÓN BINARIA ABIERTA',
                 alertTitle: '',
                 alertHtml: '',
-                detailHint: `Mercado real abierto (cierra en ${formatDurationSeconds(remCloseSec)}).`
+                detailHint: `Opción Binaria abierta (cierra en ${formatDurationSeconds(remCloseSec)}).`
             };
         }
 
@@ -279,7 +260,7 @@ function getMarketScheduleInfo(symbol) {
         }
 
         const minsToOpen = Math.ceil(secToOpen / 60);
-        const isPreOpen = secToOpen > 0 && secToOpen <= 7200; // hasta 2h antes de apertura
+        const isPreOpen = secToOpen > 0 && secToOpen <= 7200;
         const countdownTxt = formatDurationSeconds(secToOpen);
         return {
             state: isPreOpen ? 'PRE_OPEN' : 'CLOSED_OTC',
@@ -287,19 +268,15 @@ function getMarketScheduleInfo(symbol) {
             isPreOpen,
             minutesToOpen: minsToOpen,
             secondsToOpen: secToOpen,
-            badgeText: `ABRE EN ${countdownTxt}`,
+            badgeText: `OPCIÓN BINARIA CERRADA • ABRE EN ${countdownTxt}`,
             badgeClass: isPreOpen ? 'preopen' : 'closed',
-            verdict: isPreOpen ? `NO OPERAR • ABRE EN ${countdownTxt}` : `CERRADO (OTC) • ABRE EN ${countdownTxt}`,
-            alertTitle: isPreOpen
-                ? `⏳ PRE-APERTURA (${symbol}) — ABRE EN ${countdownTxt}`
-                : `⛔ ACTIVO REAL CERRADO (${symbol}) — ABRE EN ${countdownTxt}`,
-            alertHtml: isPreOpen
-                ? `Tu bróker indica que aún no abre: faltan <strong>${countdownTxt}</strong> para la apertura real. <strong>Evita operar</strong> hasta que abra con liquidez real.`
-                : `El mercado real está cerrado (faltan <strong>${countdownTxt}</strong> para abrir). Si tu bróker muestra cotización, es <strong>OTC</strong> y no coincide con Twelve Data.`
+            verdict: `Opción Binaria cerrada • Abre en ${countdownTxt}`,
+            alertTitle: `⛔ OPCIÓN BINARIA CERRADA (${symbol}) — ABRE EN ${countdownTxt}`,
+            alertHtml: `Este activo no está disponible como Opción Binaria ahora: faltan <strong>${countdownTxt}</strong> para abrir.`
         };
     }
 
-    // Forex y Materias Primas: cierra viernes 22:00 UTC (5*86400 + 79200), abre domingo 22:00 UTC (7*86400 + 79200)
+    // Forex y Materias Primas: cierra viernes 22:00 UTC, abre domingo 22:00 UTC
     const closeWeekSec = 5 * 86400 + 22 * 3600;
     const openWeekSec = 7 * 86400 + 22 * 3600;
     const sundayOpenSec = 22 * 3600;
@@ -313,18 +290,18 @@ function getMarketScheduleInfo(symbol) {
             isPreOpen: false,
             minutesToClose: Math.ceil(remCloseSec / 60),
             secondsToOpen: 0,
-            badgeText: 'ABIERTO',
+            badgeText: 'OPCIÓN BINARIA',
             badgeClass: 'open',
-            verdict: 'MERCADO REAL ABIERTO',
+            verdict: 'OPCIÓN BINARIA ABIERTA',
             alertTitle: '',
             alertHtml: '',
-            detailHint: `Mercado real abierto (cierra en ${formatDurationSeconds(remCloseSec)}).`
+            detailHint: `Opción Binaria abierta (cierra en ${formatDurationSeconds(remCloseSec)}).`
         };
     }
 
     const secToOpen = weekSec >= closeWeekSec ? (openWeekSec - weekSec) : (sundayOpenSec - secToday);
     const minsToOpen = Math.ceil(secToOpen / 60);
-    const isPreOpen = secToOpen > 0 && secToOpen <= 7200; // hasta 2h antes de apertura
+    const isPreOpen = secToOpen > 0 && secToOpen <= 7200;
     const countdownTxt = formatDurationSeconds(secToOpen);
 
     return {
@@ -333,15 +310,11 @@ function getMarketScheduleInfo(symbol) {
         isPreOpen,
         minutesToOpen: minsToOpen,
         secondsToOpen: secToOpen,
-        badgeText: `ABRE EN ${countdownTxt}`,
+        badgeText: `OPCIÓN BINARIA CERRADA • ABRE EN ${countdownTxt}`,
         badgeClass: isPreOpen ? 'preopen' : 'closed',
-        verdict: isPreOpen ? `PRE-APERTURA • ABRE EN ${countdownTxt}` : `CERRADO (OTC) • ABRE EN ${countdownTxt}`,
-        alertTitle: isPreOpen
-            ? `⏳ PRE-APERTURA (${symbol}) — ABRE EN ${countdownTxt}`
-            : `⛔ MERCADO CERRADO (${symbol}) — ABRE EN ${countdownTxt}`,
-        alertHtml: isPreOpen
-            ? `El bróker indica que aún no abre: faltan <strong>${countdownTxt}</strong> para la apertura real. <strong>No entres</strong> hasta confirmar apertura.`
-            : `Mercado real cerrado: faltan <strong>${countdownTxt}</strong> para la apertura (domingo 22:00 UTC). Si ves precio en el bróker, es <strong>OTC</strong>.`
+        verdict: `Opción Binaria cerrada • Abre en ${countdownTxt}`,
+        alertTitle: `⛔ OPCIÓN BINARIA CERRADA (${symbol}) — ABRE EN ${countdownTxt}`,
+        alertHtml: `Opción Binaria cerrada: faltan <strong>${countdownTxt}</strong> para abrir (domingo 22:00 UTC).`
     };
 }
 
@@ -1294,9 +1267,6 @@ async function analyzeNow(keyOverride) {
 
     document.getElementById('heroPair').textContent = pair;
     document.getElementById('heroTf').textContent = tf;
-    const expInfo = getBinaryExpiryInfo(tf);
-    const expEl = document.getElementById('heroExpiry');
-    if (expEl) expEl.textContent = `EXP ${expInfo.exp}`;
 
     const isClosed = checkMarketStatus(pair);
 
@@ -1578,29 +1548,6 @@ window.addEventListener('DOMContentLoaded', () => {
             releaseManualAnalyzeButton('panic-reset', true);
             const lastUpd = document.getElementById('lastUpdate');
             if (lastUpd) lastUpd.textContent = 'Botón y Auto reseteados';
-        });
-    }
-
-
-    const expSel = document.getElementById('expirySelect');
-    if (expSel) {
-        const savedExp = (() => { try { return localStorage.getItem(PREF_EXPIRY); } catch (e) { return null; } })();
-        if (savedExp) expSel.value = savedExp;
-        const expEl = document.getElementById('heroExpiry');
-        if (expEl) expEl.textContent = `EXP ${expSel.value}`;
-        expSel.addEventListener('change', (e) => {
-            try { localStorage.setItem(PREF_EXPIRY, e.target.value); } catch (err) {}
-            const el = document.getElementById('heroExpiry');
-            if (el) el.textContent = `EXP ${e.target.value}`;
-        });
-    }
-    const feedSel = document.getElementById('feedModeSelect');
-    if (feedSel) {
-        const savedFeed = (() => { try { return localStorage.getItem(PREF_FEED); } catch (e) { return null; } })();
-        if (savedFeed) feedSel.value = savedFeed;
-        feedSel.addEventListener('change', (e) => {
-            try { localStorage.setItem(PREF_FEED, e.target.value); } catch (err) {}
-            checkMarketStatus();
         });
     }
 

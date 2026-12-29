@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.4';
+const APP_VERSION = 'v9.5';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.4: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.5: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -196,6 +196,16 @@ function formatDurationMinutes(mins) {
     return m ? `${h}h ${m}m` : `${h}h`;
 }
 
+function formatDurationSeconds(totalSec) {
+    const safe = Math.max(1, Math.floor(totalSec));
+    const h = Math.floor(safe / 3600);
+    const m = Math.floor((safe % 3600) / 60);
+    const s = safe % 60;
+    if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+    if (m > 0) return `${m}m ${String(s).padStart(2, '0')}s`;
+    return `${s}s`;
+}
+
 function getMarketScheduleInfo(symbol) {
     const cls = getAssetClass(symbol);
     if (cls === 'crypto') {
@@ -204,6 +214,7 @@ function getMarketScheduleInfo(symbol) {
             isClosed: false,
             isPreOpen: false,
             minutesToOpen: 0,
+            secondsToOpen: 0,
             badgeText: '24/7',
             badgeClass: 'open',
             verdict: 'OPERAR CON PRECAUCIÓN',
@@ -215,95 +226,105 @@ function getMarketScheduleInfo(symbol) {
 
     const now = new Date();
     const dayUTC = now.getUTCDay();
+    const secToday = now.getUTCHours() * 3600 + now.getUTCMinutes() * 60 + now.getUTCSeconds();
     const totalMin = now.getUTCHours() * 60 + now.getUTCMinutes();
     const weekMin = dayUTC * 1440 + totalMin;
+    const weekSec = dayUTC * 86400 + secToday;
 
     if (cls === 'stock' || cls === 'index') {
-        const openMin = 14 * 60 + 30;
-        const closeMin = 21 * 60;
+        const openSec = (14 * 60 + 30) * 60;
+        const closeSec = 21 * 60 * 60;
         const isWeekday = dayUTC >= 1 && dayUTC <= 5;
-        if (isWeekday && totalMin >= openMin && totalMin < closeMin) {
-            const remClose = closeMin - totalMin;
+        if (isWeekday && secToday >= openSec && secToday < closeSec) {
+            const remCloseSec = closeSec - secToday;
             return {
                 state: 'OPEN',
                 isClosed: false,
                 isPreOpen: false,
-                minutesToClose: remClose,
+                minutesToClose: Math.ceil(remCloseSec / 60),
+                secondsToOpen: 0,
                 badgeText: 'ABIERTO',
                 badgeClass: 'open',
                 verdict: 'MERCADO REAL ABIERTO',
                 alertTitle: '',
                 alertHtml: '',
-                detailHint: `Mercado real abierto (cierra en ${formatDurationMinutes(remClose)}).`
+                detailHint: `Mercado real abierto (cierra en ${formatDurationSeconds(remCloseSec)}).`
             };
         }
 
-        let minsToOpen = 0;
-        if (isWeekday && totalMin < openMin) {
-            minsToOpen = openMin - totalMin;
+        let secToOpen = 0;
+        if (isWeekday && secToday < openSec) {
+            secToOpen = openSec - secToday;
         } else {
-            const nextMonOpen = 1 * 1440 + openMin;
-            if (dayUTC === 0) minsToOpen = nextMonOpen - weekMin;
-            else if (dayUTC === 6) minsToOpen = (7 * 1440 + openMin) - weekMin;
-            else minsToOpen = (7 * 1440 + openMin) - weekMin;
+            const nextMonOpenWeekSec = 1 * 86400 + openSec;
+            if (dayUTC === 0) secToOpen = nextMonOpenWeekSec - weekSec;
+            else secToOpen = (7 * 86400 + openSec) - weekSec;
         }
 
-        const isPreOpen = minsToOpen > 0 && minsToOpen <= 60;
+        const minsToOpen = Math.ceil(secToOpen / 60);
+        const isPreOpen = secToOpen > 0 && secToOpen <= 7200; // hasta 2h antes de apertura
+        const countdownTxt = formatDurationSeconds(secToOpen);
         return {
             state: isPreOpen ? 'PRE_OPEN' : 'CLOSED_OTC',
             isClosed: true,
             isPreOpen,
             minutesToOpen: minsToOpen,
-            badgeText: isPreOpen ? `ABRE EN ${minsToOpen}m` : 'CERRADO (OTC)',
+            secondsToOpen: secToOpen,
+            badgeText: `ABRE EN ${countdownTxt}`,
             badgeClass: isPreOpen ? 'preopen' : 'closed',
-            verdict: isPreOpen ? 'NO OPERAR AÚN (PRE-APERTURA)' : 'SOLO OTC / NO COINCIDE',
+            verdict: isPreOpen ? `NO OPERAR • ABRE EN ${countdownTxt}` : `CERRADO (OTC) • ABRE EN ${countdownTxt}`,
             alertTitle: isPreOpen
-                ? `⏳ PRE-APERTURA (${symbol}) — ABRE EN ${formatDurationMinutes(minsToOpen)}`
-                : `⛔ ACTIVO REAL CERRADO (${symbol}) — SOLO OTC DEL BRÓKER`,
+                ? `⏳ PRE-APERTURA (${symbol}) — ABRE EN ${countdownTxt}`
+                : `⛔ ACTIVO REAL CERRADO (${symbol}) — ABRE EN ${countdownTxt}`,
             alertHtml: isPreOpen
-                ? `El bróker puede mostrarlo visible o en pre-mercado, pero el mercado real aún no abre. <strong>Evita operar</strong> hasta confirmar liquidez real o valida si tu bróker ofrece OTC separado.`
-                : `El mercado real de este activo está cerrado. Si el bróker solo ofrece <strong>OTC</strong>, las velas de Twelve Data no coinciden con el gráfico.`
+                ? `Tu bróker indica que aún no abre: faltan <strong>${countdownTxt}</strong> para la apertura real. <strong>Evita operar</strong> hasta que abra con liquidez real.`
+                : `El mercado real está cerrado (faltan <strong>${countdownTxt}</strong> para abrir). Si tu bróker muestra cotización, es <strong>OTC</strong> y no coincide con Twelve Data.`
         };
     }
 
-    // Forex y Materias Primas: cierra viernes 22:00 UTC (5*1440 + 1320 = 8520), abre domingo 22:00 UTC (7*1440 + 1320 = 11400)
-    const closeWeek = 5 * 1440 + 22 * 60;
-    const openWeek = 7 * 1440 + 22 * 60;
-    const isClosed = weekMin >= closeWeek || weekMin < (22 * 60);
+    // Forex y Materias Primas: cierra viernes 22:00 UTC (5*86400 + 79200), abre domingo 22:00 UTC (7*86400 + 79200)
+    const closeWeekSec = 5 * 86400 + 22 * 3600;
+    const openWeekSec = 7 * 86400 + 22 * 3600;
+    const sundayOpenSec = 22 * 3600;
+    const isClosed = weekSec >= closeWeekSec || (dayUTC === 0 && secToday < sundayOpenSec);
 
     if (!isClosed) {
-        const remClose = closeWeek - weekMin;
+        const remCloseSec = closeWeekSec - weekSec;
         return {
             state: 'OPEN',
             isClosed: false,
             isPreOpen: false,
-            minutesToClose: remClose,
+            minutesToClose: Math.ceil(remCloseSec / 60),
+            secondsToOpen: 0,
             badgeText: 'ABIERTO',
             badgeClass: 'open',
             verdict: 'MERCADO REAL ABIERTO',
             alertTitle: '',
             alertHtml: '',
-            detailHint: `Mercado real abierto (cierra en ${formatDurationMinutes(remClose)}).`
+            detailHint: `Mercado real abierto (cierra en ${formatDurationSeconds(remCloseSec)}).`
         };
     }
 
-    const minsToOpen = weekMin >= closeWeek ? (openWeek - weekMin) : ((22 * 60) - totalMin);
-    const isPreOpen = minsToOpen > 0 && minsToOpen <= 60;
+    const secToOpen = weekSec >= closeWeekSec ? (openWeekSec - weekSec) : (sundayOpenSec - secToday);
+    const minsToOpen = Math.ceil(secToOpen / 60);
+    const isPreOpen = secToOpen > 0 && secToOpen <= 7200; // hasta 2h antes de apertura
+    const countdownTxt = formatDurationSeconds(secToOpen);
 
     return {
         state: isPreOpen ? 'PRE_OPEN' : 'CLOSED_OTC',
         isClosed: true,
         isPreOpen,
         minutesToOpen: minsToOpen,
-        badgeText: isPreOpen ? `ABRE EN ${minsToOpen}m` : 'CERRADO (OTC)',
+        secondsToOpen: secToOpen,
+        badgeText: `ABRE EN ${countdownTxt}`,
         badgeClass: isPreOpen ? 'preopen' : 'closed',
-        verdict: isPreOpen ? 'NO OPERAR AÚN (PRE-APERTURA)' : 'SOLO OTC / NO COINCIDE',
+        verdict: isPreOpen ? `PRE-APERTURA • ABRE EN ${countdownTxt}` : `CERRADO (OTC) • ABRE EN ${countdownTxt}`,
         alertTitle: isPreOpen
-            ? `⏳ PRE-APERTURA (${symbol}) — ABRE EN ${formatDurationMinutes(minsToOpen)}`
-            : `⛔ ACTIVO REAL CERRADO (${symbol}) — SOLO OTC DEL BRÓKER`,
+            ? `⏳ PRE-APERTURA (${symbol}) — ABRE EN ${countdownTxt}`
+            : `⛔ MERCADO CERRADO (${symbol}) — ABRE EN ${countdownTxt}`,
         alertHtml: isPreOpen
-            ? `Tu bróker puede marcarlo como abierto/listo, pero el mercado real abre en <strong>${formatDurationMinutes(minsToOpen)}</strong>. <strong>No entres</strong> sin verificar si el par en pantalla es OTC o real.`
-            : `El mercado real está cerrado. Solo opera el <strong>OTC del bróker</strong>, cuyas cotizaciones no coinciden con Twelve Data.`
+            ? `El bróker indica que aún no abre: faltan <strong>${countdownTxt}</strong> para la apertura real. <strong>No entres</strong> hasta confirmar apertura.`
+            : `Mercado real cerrado: faltan <strong>${countdownTxt}</strong> para la apertura (domingo 22:00 UTC). Si ves precio en el bróker, es <strong>OTC</strong>.`
     };
 }
 
@@ -493,6 +514,7 @@ function startClock() {
         const ss = String(rem % 60).padStart(2, '0');
         document.getElementById('candleTimer').textContent = `${mm}:${ss}`;
         refreshPreSignalTimerStyle();
+        if (typeof checkMarketStatus === 'function') checkMarketStatus();
     };
     update();
     clockTimer = setInterval(update, 1000);

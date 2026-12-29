@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fx-signal-pulse-v9.4';
+const CACHE_NAME = 'fx-signal-pulse-v9.5';
 const ASSETS = [
   './',
   './index.html',

@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.6.3';
+const APP_VERSION = 'v9.6.4';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.6.3: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.6.4: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -206,7 +206,7 @@ function formatDurationSeconds(totalSec) {
     return `${s}s`;
 }
 
-// --- v9.6.3: HORARIOS LOCALES DE MERCADO REAL + CUENTA REGRESIVA POR PAÍS ---
+// --- v9.6.4: HORARIOS LOCALES DE MERCADO REAL + CUENTA REGRESIVA POR PAÍS ---
 const MARKET_SESSIONS = {
     FX_24_5: {
         label: 'Forex Global (24/5)',
@@ -1133,7 +1133,8 @@ function evaluatePendingTrades(pair, tf, candles) {
 function recordSignal(pair, tf, signal, refClosePrice, candleTime, confidence, isClosed) {
     if (signal !== 'COMPRA' && signal !== 'VENTA') return;
     const trades = loadTrades();
-    if (trades.some(t => t.pair === pair && t.tf === tf && t.candleTime === candleTime)) return;
+    // Bloqueo estricto: 1 sola señal pendiente por par y temporalidad en cada ciclo
+    if (trades.some(t => t.pair === pair && t.tf === tf && (t.status === 'PENDIENTE' || t.candleTime === candleTime))) return;
 
     const secMs = tfSeconds(tf) * 1000;
     // La vela T termina al cierre del intervalo actual; la vela T+1 termina un intervalo después

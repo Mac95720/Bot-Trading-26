@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.6.1';
+const APP_VERSION = 'v9.6.2';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.6.1: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.6.2: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -206,12 +206,28 @@ function formatDurationSeconds(totalSec) {
     return `${s}s`;
 }
 
-// --- v9.6.1: HORARIOS POR MERCADO (FX 24/5, BOLSA EE.UU., METALES, CRIPTO) ---
+// --- v9.6.2: HORARIOS LOCALES DE MERCADO REAL + CUENTA REGRESIVA POR PAÍS ---
 const MARKET_SESSIONS = {
     FX_24_5: {
         label: 'Forex Global (24/5)',
         tz: 'UTC',
         badgeShort: '24/5 FX'
+    },
+    FX_CLP: {
+        label: 'Mercado Cambiario Chile (Santiago)',
+        tz: 'America/Santiago',
+        days: [1, 2, 3, 4, 5],
+        openMin: 8 * 60 + 30,   // 08:30 local
+        closeMin: 14 * 60,       // 14:00 local
+        badgeShort: 'SCL 08:30-14:00'
+    },
+    FX_MXN: {
+        label: 'Mercado Cambiario México (CDMX)',
+        tz: 'America/Mexico_City',
+        days: [1, 2, 3, 4, 5],
+        openMin: 8 * 60,         // 08:00 local
+        closeMin: 14 * 60,       // 14:00 local
+        badgeShort: 'CDMX 08:00-14:00'
     },
     US_EQUITY: {
         label: 'EE.UU. (NYSE/NASDAQ)',
@@ -232,6 +248,8 @@ const MARKET_SESSIONS = {
 };
 
 function getSymbolSessionKey(symbol) {
+    if (symbol === 'USD/CLP') return 'FX_CLP';
+    if (symbol === 'USD/MXN') return 'FX_MXN';
     if (STOCK_SYMBOLS.includes(symbol) || INDEX_SYMBOLS.includes(symbol)) return 'US_EQUITY';
     if (COMMODITY_SYMBOLS.includes(symbol)) return 'US_CMD';
     return 'FX_24_5';
@@ -250,10 +268,21 @@ function getZonedTimeParts(tz, dateObj = new Date()) {
     parts.forEach(p => { map[p.type] = p.value; });
     const dayMap = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
     const day = dayMap[map.weekday] ?? dateObj.getUTCDay();
-    const h = parseInt(map.hour || '0', 10);
+    const h = parseInt(map.hour || '0', 10) % 24;
     const m = parseInt(map.minute || '0', 10);
     const s = parseInt(map.second || '0', 10);
     return { day, mins: h * 60 + m, secToday: h * 3600 + m * 60 + s };
+}
+
+function formatLocalOpenClock(tz, openMin, daysAhead = 0) {
+    const h = String(Math.floor(openMin / 60)).padStart(2, '0');
+    const m = String(openMin % 60).padStart(2, '0');
+    const refDate = new Date(Date.now() + daysAhead * 86400000);
+    const dayLabel = new Intl.DateTimeFormat('es-CL', {
+        timeZone: tz,
+        weekday: 'short'
+    }).format(refDate);
+    return `${h}:${m} (${dayLabel}, hora local)`;
 }
 
 function getMarketScheduleInfo(symbol) {
@@ -277,7 +306,7 @@ function getMarketScheduleInfo(symbol) {
     const key = getSymbolSessionKey(symbol);
     const now = new Date();
 
-    // Forex 24/5: abre Domingo 22:00 UTC, cierra Viernes 22:00 UTC
+    // Forex 24/5 (pares mayores/cruzados): abre Domingo 22:00 UTC, cierra Viernes 22:00 UTC
     if (key === 'FX_24_5') {
         const dayUTC = now.getUTCDay();
         const secUTC = now.getUTCHours() * 3600 + now.getUTCMinutes() * 60 + now.getUTCSeconds();
@@ -288,18 +317,15 @@ function getMarketScheduleInfo(symbol) {
         const isClosed = weekSec >= closeWeekSec || (dayUTC === 0 && secUTC < sunOpenSec);
 
         if (!isClosed) {
-            const isExotic = symbol === 'USD/CLP' || symbol === 'USD/MXN';
             return {
                 state: 'OPEN',
                 isClosed: false,
                 isPreOpen: false,
                 minutesToClose: Math.ceil((closeWeekSec - weekSec) / 60),
                 secondsToOpen: 0,
-                badgeText: isExotic ? '24/5 FX • OTC/REF' : 'ABIERTO • 24/5 FX',
+                badgeText: 'ABIERTO • 24/5 FX',
                 badgeClass: 'open',
-                verdict: isExotic
-                    ? 'Referencia FX 24/5 (en bróker suele cotizar como OTC)'
-                    : 'Mercado Forex abierto 24/5 (puede haber variante OTC en bróker)',
+                verdict: 'Mercado Forex abierto 24/5 (puede haber variante OTC en bróker)',
                 alertTitle: '',
                 alertHtml: '',
                 detailHint: 'Forex 24/5'
@@ -329,6 +355,7 @@ function getMarketScheduleInfo(symbol) {
     const openSec = sess.openMin * 60;
     const closeSec = sess.closeMin * 60;
     const isWeekday = sess.days.includes(day);
+    const isExoticFx = key === 'FX_CLP' || key === 'FX_MXN';
 
     if (isWeekday && secToday >= openSec && secToday < closeSec) {
         const remCloseSec = closeSec - secToday;
@@ -338,7 +365,7 @@ function getMarketScheduleInfo(symbol) {
             isPreOpen: false,
             minutesToClose: Math.ceil(remCloseSec / 60),
             secondsToOpen: 0,
-            badgeText: `ABIERTO • ${sess.badgeShort}`,
+            badgeText: isExoticFx ? `24/5 FX • ${sess.badgeShort}` : `ABIERTO • ${sess.badgeShort}`,
             badgeClass: 'open',
             verdict: `${sess.label} abierto • Cierra en ${formatDurationSeconds(remCloseSec)}`,
             alertTitle: '',
@@ -348,10 +375,12 @@ function getMarketScheduleInfo(symbol) {
     }
 
     let secToOpen = 0;
+    let daysAhead = 0;
     if (isWeekday && secToday < openSec) {
         secToOpen = openSec - secToday;
+        daysAhead = 0;
     } else {
-        let daysAhead = 1;
+        daysAhead = 1;
         while (daysAhead <= 7) {
             const candidateDay = (day + daysAhead) % 7;
             if (sess.days.includes(candidateDay)) break;
@@ -363,6 +392,22 @@ function getMarketScheduleInfo(symbol) {
     const minsToOpen = Math.ceil(secToOpen / 60);
     const isPreOpen = secToOpen > 0 && secToOpen <= 7200;
     const countdownTxt = formatDurationSeconds(secToOpen);
+    const localOpenTxt = formatLocalOpenClock(sess.tz, sess.openMin, daysAhead);
+
+    if (isExoticFx) {
+        return {
+            state: 'REF_OTC',
+            isClosed: false,
+            isPreOpen: false,
+            minutesToOpen: minsToOpen,
+            secondsToOpen: secToOpen,
+            badgeText: `24/5 FX • OTC/REF • ${localOpenTxt.split(' ')[0]}`,
+            badgeClass: 'open',
+            verdict: `Fuera de rueda local (${sess.label}). Abre real a las ${localOpenTxt} (en ${countdownTxt}).`,
+            alertTitle: `ℹ️ FUERA DE RUEDA LOCAL • ABRE ${localOpenTxt}`,
+            alertHtml: `En <strong>${sess.label}</strong> el mercado real abre a las <strong>${localOpenTxt}</strong> (en <strong>${countdownTxt}</strong>). Fuera de ese horario, en bróker suele ser <strong>OTC</strong>.`
+        };
+    }
 
     return {
         state: isPreOpen ? 'PRE_OPEN' : 'CLOSED',
@@ -372,9 +417,9 @@ function getMarketScheduleInfo(symbol) {
         secondsToOpen: secToOpen,
         badgeText: `CERRADO • ${countdownTxt}`,
         badgeClass: isPreOpen ? 'preopen' : 'closed',
-        verdict: `${sess.label} cerrado • Abre en ${countdownTxt}`,
-        alertTitle: `⛔ FUERA DE HORARIO (${sess.label}) • ABRE EN ${countdownTxt}`,
-        alertHtml: `Horario de <strong>${sess.label}</strong> cerrado. Si el bróker lo muestra en este momento, suele ser contrato OTC o fuera de sesión.`
+        verdict: `${sess.label} cerrado • Abre ${localOpenTxt} (en ${countdownTxt})`,
+        alertTitle: `⛔ FUERA DE HORARIO (${sess.label}) • ABRE ${localOpenTxt}`,
+        alertHtml: `Horario de <strong>${sess.label}</strong> cerrado. Abre a las <strong>${localOpenTxt}</strong> (en <strong>${countdownTxt}</strong>). Si el bróker lo muestra ahora, suele ser OTC.`
     };
 }
 
@@ -412,6 +457,15 @@ function checkMarketStatus(symbol) {
 
     if (info.state === '24_7' || info.state === 'OPEN') {
         if (alertBox) alertBox.hidden = true;
+        return false;
+    }
+    if (info.state === 'REF_OTC') {
+        if (alertBox) {
+            alertBox.hidden = false;
+            alertBox.className = 'market-alert market-preopen';
+            if (alertTitle) alertTitle.textContent = info.alertTitle;
+            if (alertSub) alertSub.innerHTML = info.alertHtml;
+        }
         return false;
     }
 

@@ -41,8 +41,8 @@ body {
     display: flex; align-items: center; justify-content: center;
 }
 .pulse-dot { width: 10px; height: 10px; border-radius: 50%; background: #64748b; }
-.pulse-ring.ok .pulse-dot { background: var(--buy); animation: beat 1.5s infinite; }
-.pulse-ring.work .pulse-dot { background: var(--accent); animation: beat 0.7s infinite; }
+.pulse-ring.ok .pulse-dot { background: var(--buy); animation: none; }
+.pulse-ring.work .pulse-dot { background: var(--accent); animation: none; }
 .pulse-ring.err .pulse-dot { background: var(--sell); }
 @keyframes beat {
     0% { transform: scale(1); opacity: 1; }
@@ -341,7 +341,8 @@ html, body {
 }
 .pre-signal-bar.pre-sell .pre-dot { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
 .pre-signal-bar.pre-urgent {
-    animation: pulsePre 1s infinite ease-in-out;
+    animation: none !important;
+    border-color: rgba(245, 158, 11, 0.7);
 }
 @keyframes pulsePre {
     0%, 100% { transform: scale(1); }
@@ -594,3 +595,85 @@ html, body {
     color: #fbbf24; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
 }
 .btn-panic-reset:active { transform: scale(0.97); background: rgba(245, 158, 11, 0.28); }
+
+/* v9.2: Sin parpadeo en pre-señal/punto de estado + fuentes más grandes para móvil */
+.pre-signal-bar,
+.pre-signal-bar.pre-urgent,
+.pulse-ring.ok .pulse-dot,
+.pulse-ring.work .pulse-dot {
+    animation: none !important;
+}
+
+.signal-hero {
+    transition: none !important;
+}
+
+.hero-meta {
+    font-size: 0.92rem !important;
+}
+
+.hero-action {
+    font-size: 2.55rem !important;
+    line-height: 1.08 !important;
+}
+
+.hero-detail {
+    font-size: 0.92rem !important;
+}
+
+.meter-head {
+    font-size: 1.08rem !important;
+}
+
+#heroScore {
+    font-size: 1.18rem !important;
+}
+
+.pre-signal-bar {
+    font-size: 0.88rem !important;
+    padding: 6px 12px !important;
+}
+
+.pre-auto-tag {
+    font-size: 0.74rem !important;
+}
+
+.field label {
+    font-size: 0.8rem !important;
+}
+
+.field select {
+    font-size: 0.98rem !important;
+}
+
+.btn-primary {
+    font-size: 1.08rem !important;
+}
+
+.btn-ghost {
+    font-size: 0.86rem !important;
+}
+
+.panel-head {
+    font-size: 0.88rem !important;
+}
+
+.st-label {
+    font-size: 0.78rem !important;
+}
+
+.st-val {
+    font-size: 1.04rem !important;
+}
+
+.reason-list {
+    font-size: 0.9rem !important;
+}
+
+.hist-item {
+    font-size: 0.84rem !important;
+}
+
+.hist-meta {
+    font-size: 0.76rem !important;
+}

@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.6.5';
+const APP_VERSION = 'v9.6.6';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.6.5: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.6.6: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -206,7 +206,7 @@ function formatDurationSeconds(totalSec) {
     return `${s}s`;
 }
 
-// --- v9.6.5: HORARIOS LOCALES DE MERCADO REAL + CUENTA REGRESIVA POR PAÍS ---
+// --- v9.6.6: HORARIOS LOCALES DE MERCADO REAL + CUENTA REGRESIVA POR PAÍS ---
 const MARKET_SESSIONS = {
     FX_24_5: {
         label: 'Forex Global (24/5)',
@@ -1119,7 +1119,7 @@ function evaluatePendingTrades(pair, tf, candles) {
         if (nextClose === refClose) {
             t.exitPrice = nextClose;
             t.evalTime = nextCandle.time;
-            t.status = 'FALLO';
+            t.status = 'DOJI';
         } else {
             const isWin = t.signal === 'COMPRA' ? nextClose > refClose : nextClose < refClose;
             t.exitPrice = nextClose;
@@ -1196,24 +1196,25 @@ function renderPerformance() {
     const realTrades = trades.filter(t => !t.isClosed);
     const wins = realTrades.filter(t => t.status === 'ACIERTO').length;
     const losses = realTrades.filter(t => t.status === 'FALLO').length;
+    const dojis = realTrades.filter(t => t.status === 'DOJI').length;
     const pending = realTrades.filter(t => t.status === 'PENDIENTE').length;
     const otcTrades = trades.filter(t => t.isClosed);
     const otcCount = otcTrades.length;
-    const otcWins = otcTrades.filter(t => t.status === 'ACIERTO').length;
-    const otcLosses = otcTrades.filter(t => t.status === 'FALLO').length;
-    const otcDecided = otcWins + otcLosses;
-    const otcPct = otcDecided ? ((otcWins / otcDecided) * 100).toFixed(1) : '0.0';
-    const otcSumEl = document.getElementById('otcSummary');
-    if (otcSumEl) otcSumEl.textContent = `OTC (bitácora): ${otcWins}W / ${otcLosses}L (${otcPct}%) • Total OTC: ${otcCount}`;
     const decided = wins + losses;
+    const totalEval = wins + losses + dojis;
 
     const winPct = decided ? (wins / decided) * 100 : 0;
     const lossPct = decided ? (losses / decided) * 100 : 0;
+    const dojiPct = totalEval ? (dojis / totalEval) * 100 : 0;
 
     document.getElementById('pfWins').textContent = wins;
     document.getElementById('pfWinPct').textContent = `${winPct.toFixed(1)}%`;
     document.getElementById('pfLosses').textContent = losses;
     document.getElementById('pfLossPct').textContent = `${lossPct.toFixed(1)}%`;
+    const dojiEl = document.getElementById('pfDojis');
+    const dojiPctEl = document.getElementById('pfDojiPct');
+    if (dojiEl) dojiEl.textContent = dojis;
+    if (dojiPctEl) dojiPctEl.textContent = `${dojiPct.toFixed(1)}%`;
     document.getElementById('pfPending').textContent = pending;
     document.getElementById('pfTotal').textContent = `Real: ${realTrades.length} | OTC: ${otcCount}`;
     document.getElementById('winrateBar').style.width = `${winPct}%`;
@@ -1228,13 +1229,13 @@ function renderPerformance() {
     }
 
     histList.innerHTML = trades.slice(0, 15).map(t => {
-        const badgeCls = t.status === 'ACIERTO' ? 'hb-win' : t.status === 'FALLO' ? 'hb-loss' : 'hb-pend';
+        const badgeCls = t.status === 'ACIERTO' ? 'hb-win' : t.status === 'FALLO' ? 'hb-loss' : t.status === 'DOJI' ? 'hb-doji' : 'hb-pend';
         let pendLabel = '⏳ PENDIENTE';
         if (t.status === 'PENDIENTE' && t.expiresAtMs) {
             const remS = Math.ceil((t.expiresAtMs - Date.now()) / 1000);
             pendLabel = remS > 0 ? `⏳ ${remS}s` : '⏳ VALIDANDO';
         }
-        const badgeTxt = t.status === 'ACIERTO' ? '✓ ACIERTO' : t.status === 'FALLO' ? '✗ FALLO' : pendLabel;
+        const badgeTxt = t.status === 'ACIERTO' ? '✓ ACIERTO' : t.status === 'FALLO' ? '✗ FALLO' : t.status === 'DOJI' ? '= DOJI' : pendLabel;
         const ref = (t.refClosePrice ?? 0).toFixed(5);
         const exitTxt = t.exitPrice !== null ? ` → ${t.exitPrice.toFixed(5)}` : '';
         const tag = t.isClosed ? ' [OTC/CERRADO]' : '';
@@ -1622,10 +1623,7 @@ window.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    const btnOtcWin = document.getElementById('btnOtcWin');
-    const btnOtcLoss = document.getElementById('btnOtcLoss');
-    if (btnOtcWin) btnOtcWin.addEventListener('click', () => markLastOtcResult('ACIERTO'));
-    if (btnOtcLoss) btnOtcLoss.addEventListener('click', () => markLastOtcResult('FALLO'));
+
 
     const precSel = document.getElementById('precisionSelect');
     if (precSel) {

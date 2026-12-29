@@ -7,11 +7,11 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>FX Signal Pulse • v9.6.5 PRO</title>
+    <title>FX Signal Pulse • v9.6.6 PRO</title>
     <link rel="manifest" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon.svg">
-    <link rel="stylesheet" href="styles.css?v=9.6.5">
+    <link rel="stylesheet" href="styles.css?v=9.6.6">
 </head>
 <body>
 
@@ -23,7 +23,7 @@
                     <span class="pulse-dot" id="statusDot"></span>
                 </div>
                 <div>
-                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v9.6.5</span></div>
+                    <div class="brand-title">FX Signal Pulse <span class="badge-v6">v9.6.6</span></div>
                     <div class="brand-sub" id="connStatusText">Sin conectar a Twelve Data</div>
                 </div>
             </div>
@@ -177,7 +177,7 @@
                 <span>🎯 Rendimiento de Señales (Auto-Evaluación)</span>
                 <button type="button" id="btnResetStats" class="btn-mini-reset">Reiniciar</button>
             </div>
-            <div class="perf-grid">
+            <div class="perf-grid perf-grid-4">
                 <div class="perf-tile win">
                     <span class="pf-label">Aciertos</span>
                     <span class="pf-val" id="pfWins">0</span>
@@ -187,6 +187,11 @@
                     <span class="pf-label">Fallos</span>
                     <span class="pf-val" id="pfLosses">0</span>
                     <span class="pf-pct" id="pfLossPct">0.0%</span>
+                </div>
+                <div class="perf-tile doji">
+                    <span class="pf-label">Doji / Empate</span>
+                    <span class="pf-val" id="pfDojis">0</span>
+                    <span class="pf-pct" id="pfDojiPct">0.0%</span>
                 </div>
                 <div class="perf-tile pend">
                     <span class="pf-label">Pendientes</span>
@@ -198,14 +203,10 @@
                 <div class="winrate-fill" id="winrateBar" style="width: 0%;"></div>
             </div>
             
-            <div class="otc-actions" id="otcActions" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-                <button type="button" id="btnOtcWin" class="btn-ghost" style="flex:1;padding:8px;font-size:12px;">✓ Marcar OTC Ganada</button>
-                <button type="button" id="btnOtcLoss" class="btn-ghost" style="flex:1;padding:8px;font-size:12px;">✗ Marcar OTC Perdida</button>
-                <span id="otcSummary" style="width:100%;font-size:12px;opacity:0.85;">OTC: 0W / 0L (0.0%)</span>
-            </div>
+
 
             <div class="perf-note" id="perfNote">
-                Cada señal usa como referencia el <strong>cierre de la vela previa (T)</strong> o el último cierre real disponible, y se evalúa al cerrar la siguiente vela (<strong>T+1</strong>). En fin de semana se marcan como <strong>[OTC/CERRADO]</strong> y no contaminan el winrate real.
+                Cada señal usa como referencia el <strong>cierre de la vela previa (T)</strong> o el último cierre real disponible, y se evalúa al cerrar la siguiente vela (<strong>T+1</strong>). Los empates (<strong>Doji</strong>) se cuentan aparte y no se marcan como fallo. En fin de semana se marcan como <strong>[OTC/CERRADO]</strong> y no contaminan el winrate real.
             </div>
         </section>
 
@@ -310,7 +311,7 @@
                 <button type="button" id="btnUninstallApp" class="btn-uninstall">Desinstalar</button>
             </div>
             <div class="version-check-row">
-                <span id="versionStatusText" class="version-status-text">Versión instalada: v9.6.5</span>
+                <span id="versionStatusText" class="version-status-text">Versión instalada: v9.6.6</span>
                 <button type="button" id="btnCheckUpdate" class="btn-check-update">↻ Verificar versión</button>
             </div>
             <div class="uninstall-tip" id="uninstallTip" hidden>
@@ -325,10 +326,10 @@
         </section>
     </div>
 
-    <script src="price-action-engine.js?v=9.6.5"></script>
-    <script src="app.js?v=9.6.5"></script>
+    <script src="price-action-engine.js?v=9.6.6"></script>
+    <script src="app.js?v=9.6.6"></script>
         <footer class="app-credits" id="appCredits">
-            <div><strong>FX Signal Pulse v9.6.5 PRO</strong> • Autor: <strong>Marco Carvacho E.</strong></div>
+            <div><strong>FX Signal Pulse v9.6.6 PRO</strong> • Autor: <strong>Marco Carvacho E.</strong></div>
             <div>Diseñado con Gemini, GitHub y Twelve Data</div>
         </footer>
 </body>

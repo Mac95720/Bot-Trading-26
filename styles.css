@@ -732,3 +732,29 @@ html, body {
     border-color: rgba(245, 158, 11, 0.4);
     color: #fde68a;
 }
+
+
+/* v9.6.6: Doji / Empate en grid de 4 columnas */
+.perf-grid.perf-grid-4 {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+}
+.perf-grid.perf-grid-4 .perf-tile {
+    padding: 8px 4px;
+}
+.perf-grid.perf-grid-4 .pf-label {
+    font-size: 0.62rem;
+}
+.perf-grid.perf-grid-4 .pf-val {
+    font-size: 1.25rem;
+}
+.perf-tile.doji {
+    border-color: rgba(245, 158, 11, 0.45);
+}
+.perf-tile.doji .pf-val {
+    color: #fbbf24;
+}
+.hb-doji {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+}

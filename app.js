@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.5.4';
+const APP_VERSION = 'v9.5.5';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.5.4: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.5.5: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];

@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.5.3';
+const APP_VERSION = 'v9.5.4';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.5.3: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
+// --- v9.5.4: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -206,8 +206,26 @@ function formatDurationSeconds(totalSec) {
     return `${s}s`;
 }
 
+const OTC_ONLY_SYMBOLS = ['USD/CLP', 'USD/MXN'];
+
 function getMarketScheduleInfo(symbol) {
     const cls = getAssetClass(symbol);
+    if (OTC_ONLY_SYMBOLS.includes(symbol)) {
+        return {
+            state: 'OTC_ONLY',
+            isClosed: true,
+            isPreOpen: true,
+            minutesToOpen: 0,
+            secondsToOpen: 0,
+            badgeText: 'SOLO OTC',
+            badgeClass: 'preopen',
+            verdict: `${symbol} en el bróker cotiza como OTC; Twelve Data muestra feed real`,
+            alertTitle: `⚠️ SOLO OTC (${symbol}) • FEED REAL PUEDE DIFERIR`,
+            alertHtml: `En el bróker este par suele operar en <strong>OTC</strong>. El gráfico de Twelve Data es referencia real y puede no coincidir.`,
+            detailHint: 'Solo OTC en bróker'
+        };
+    }
+
     if (cls === 'crypto') {
         return {
             state: '24_7',
@@ -226,7 +244,7 @@ function getMarketScheduleInfo(symbol) {
 
     const now = new Date();
     const dayUTC = now.getUTCDay();
-    const secToday = now.getUTCHours() * 3600 + now.getUTCDUTCMinutes ? 0 : now.getUTCMinutes() * 60 + now.getUTCSeconds();
+    const secToday = now.getUTCHours() * 3600 + now.getUTCMinutes() * 60 + now.getUTCSeconds();
     const weekSec = dayUTC * 86400 + secToday;
 
     if (cls === 'stock' || cls === 'index') {

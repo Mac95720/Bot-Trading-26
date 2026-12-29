@@ -676,7 +676,7 @@ html, body {
 }
 
 
-/* v9.5.3: Badge corto y legible sin aplastar selectores */
+/* v9.5.4: Badge corto y legible sin aplastar selectores */
 .select-grid {
     grid-template-columns: minmax(0, 1.35fr) minmax(96px, 0.75fr);
     align-items: start;

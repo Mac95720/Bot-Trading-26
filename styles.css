@@ -596,7 +596,7 @@ html, body {
 }
 .btn-panic-reset:active { transform: scale(0.97); background: rgba(245, 158, 11, 0.28); }
 
-/* v9.3: Sin parpadeo, fuente compacta en selectores y badge de estado al elegir activo */
+/* v9.4: Sin parpadeo, fuente compacta en selectores y badge de estado al elegir activo */
 .pre-signal-bar,
 .pre-signal-bar.pre-urgent,
 .pulse-ring.ok .pulse-dot,
@@ -656,4 +656,21 @@ html, body {
 }
 .btn-primary {
     font-size: 0.98rem !important;
+}
+
+
+/* v9.4: Estado pre-apertura (evitar confusión con OTC) */
+.pair-status-badge.preopen {
+    background: rgba(245, 158, 11, 0.22);
+    color: #fcd34d;
+}
+.market-alert.market-preopen {
+    border-color: #f59e0b;
+    background: rgba(245, 158, 11, 0.15);
+}
+.market-alert.market-preopen .alert-title {
+    color: #fbbf24;
+}
+.market-alert.market-preopen .alert-sub {
+    color: #fde68a;
 }

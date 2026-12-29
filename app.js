@@ -67,7 +67,7 @@ let specEnergy = 0.25;
 let specColor = '#38bdf8';
 let specPhase = 0;
 
-const APP_VERSION = 'v9.3';
+const APP_VERSION = 'v9.4';
 let swRegistration = null;
 
 async function checkForAppUpdate(manual = false) {
@@ -165,7 +165,7 @@ function saveTrades(list) {
 
 // --- DETECCIÓN DE MERCADO REAL CERRADO / SOLO OTC ---
 
-// --- v9.3: CLASIFICACIÓN DE ACTIVOS, HORARIOS Y UMBRALES POR ACTIVO ---
+// --- v9.4: CLASIFICACIÓN DE ACTIVOS, HORARIOS, VENTANA DE APERTURA Y UMBRALES ---
 const CRYPTO_SYMBOLS = ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'];
 const COMMODITY_SYMBOLS = ['XAU/USD', 'XAG/USD', 'WTI/USD', 'BRENT/USD', 'NG/USD', 'HG/USD', 'XPT/USD'];
 const STOCK_SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'TSLA', 'AMZN', 'GOOGL', 'META'];
@@ -181,30 +181,134 @@ function getAssetClass(symbol) {
 
 function getAssetThresholdOffset(symbol) {
     const cls = getAssetClass(symbol);
-    if (cls === 'crypto') return 6;      // Más exigente por ruido
-    if (cls === 'stock') return 4;       // Más filtro para aperturas/gaps
+    if (cls === 'crypto') return 6;
+    if (cls === 'stock') return 4;
     if (cls === 'commodity') return 3;
     if (cls === 'index') return 4;
-    return 0;                            // Forex base
+    return 0;
+}
+
+function formatDurationMinutes(mins) {
+    const safe = Math.max(1, Math.round(mins));
+    if (safe < 60) return `${safe} min`;
+    const h = Math.floor(safe / 60);
+    const m = safe % 60;
+    return m ? `${h}h ${m}m` : `${h}h`;
+}
+
+function getMarketScheduleInfo(symbol) {
+    const cls = getAssetClass(symbol);
+    if (cls === 'crypto') {
+        return {
+            state: '24_7',
+            isClosed: false,
+            isPreOpen: false,
+            minutesToOpen: 0,
+            badgeText: '24/7',
+            badgeClass: 'open',
+            verdict: 'OPERAR CON PRECAUCIÓN',
+            alertTitle: '',
+            alertHtml: '',
+            detailHint: 'Mercado cripto 24/7 (no depende de horario OTC).'
+        };
+    }
+
+    const now = new Date();
+    const dayUTC = now.getUTCDay();
+    const totalMin = now.getUTCHours() * 60 + now.getUTCMinutes();
+    const weekMin = dayUTC * 1440 + totalMin;
+
+    if (cls === 'stock' || cls === 'index') {
+        const openMin = 14 * 60 + 30;
+        const closeMin = 21 * 60;
+        const isWeekday = dayUTC >= 1 && dayUTC <= 5;
+        if (isWeekday && totalMin >= openMin && totalMin < closeMin) {
+            const remClose = closeMin - totalMin;
+            return {
+                state: 'OPEN',
+                isClosed: false,
+                isPreOpen: false,
+                minutesToClose: remClose,
+                badgeText: 'ABIERTO',
+                badgeClass: 'open',
+                verdict: 'MERCADO REAL ABIERTO',
+                alertTitle: '',
+                alertHtml: '',
+                detailHint: `Mercado real abierto (cierra en ${formatDurationMinutes(remClose)}).`
+            };
+        }
+
+        let minsToOpen = 0;
+        if (isWeekday && totalMin < openMin) {
+            minsToOpen = openMin - totalMin;
+        } else {
+            const nextMonOpen = 1 * 1440 + openMin;
+            if (dayUTC === 0) minsToOpen = nextMonOpen - weekMin;
+            else if (dayUTC === 6) minsToOpen = (7 * 1440 + openMin) - weekMin;
+            else minsToOpen = (7 * 1440 + openMin) - weekMin;
+        }
+
+        const isPreOpen = minsToOpen > 0 && minsToOpen <= 60;
+        return {
+            state: isPreOpen ? 'PRE_OPEN' : 'CLOSED_OTC',
+            isClosed: true,
+            isPreOpen,
+            minutesToOpen: minsToOpen,
+            badgeText: isPreOpen ? `ABRE EN ${minsToOpen}m` : 'CERRADO (OTC)',
+            badgeClass: isPreOpen ? 'preopen' : 'closed',
+            verdict: isPreOpen ? 'NO OPERAR AÚN (PRE-APERTURA)' : 'SOLO OTC / NO COINCIDE',
+            alertTitle: isPreOpen
+                ? `⏳ PRE-APERTURA (${symbol}) — ABRE EN ${formatDurationMinutes(minsToOpen)}`
+                : `⛔ ACTIVO REAL CERRADO (${symbol}) — SOLO OTC DEL BRÓKER`,
+            alertHtml: isPreOpen
+                ? `El bróker puede mostrarlo visible o en pre-mercado, pero el mercado real aún no abre. <strong>Evita operar</strong> hasta confirmar liquidez real o valida si tu bróker ofrece OTC separado.`
+                : `El mercado real de este activo está cerrado. Si el bróker solo ofrece <strong>OTC</strong>, las velas de Twelve Data no coinciden con el gráfico.`
+        };
+    }
+
+    // Forex y Materias Primas: cierra viernes 22:00 UTC (5*1440 + 1320 = 8520), abre domingo 22:00 UTC (7*1440 + 1320 = 11400)
+    const closeWeek = 5 * 1440 + 22 * 60;
+    const openWeek = 7 * 1440 + 22 * 60;
+    const isClosed = weekMin >= closeWeek || weekMin < (22 * 60);
+
+    if (!isClosed) {
+        const remClose = closeWeek - weekMin;
+        return {
+            state: 'OPEN',
+            isClosed: false,
+            isPreOpen: false,
+            minutesToClose: remClose,
+            badgeText: 'ABIERTO',
+            badgeClass: 'open',
+            verdict: 'MERCADO REAL ABIERTO',
+            alertTitle: '',
+            alertHtml: '',
+            detailHint: `Mercado real abierto (cierra en ${formatDurationMinutes(remClose)}).`
+        };
+    }
+
+    const minsToOpen = weekMin >= closeWeek ? (openWeek - weekMin) : ((22 * 60) - totalMin);
+    const isPreOpen = minsToOpen > 0 && minsToOpen <= 60;
+
+    return {
+        state: isPreOpen ? 'PRE_OPEN' : 'CLOSED_OTC',
+        isClosed: true,
+        isPreOpen,
+        minutesToOpen: minsToOpen,
+        badgeText: isPreOpen ? `ABRE EN ${minsToOpen}m` : 'CERRADO (OTC)',
+        badgeClass: isPreOpen ? 'preopen' : 'closed',
+        verdict: isPreOpen ? 'NO OPERAR AÚN (PRE-APERTURA)' : 'SOLO OTC / NO COINCIDE',
+        alertTitle: isPreOpen
+            ? `⏳ PRE-APERTURA (${symbol}) — ABRE EN ${formatDurationMinutes(minsToOpen)}`
+            : `⛔ ACTIVO REAL CERRADO (${symbol}) — SOLO OTC DEL BRÓKER`,
+        alertHtml: isPreOpen
+            ? `Tu bróker puede marcarlo como abierto/listo, pero el mercado real abre en <strong>${formatDurationMinutes(minsToOpen)}</strong>. <strong>No entres</strong> sin verificar si el par en pantalla es OTC o real.`
+            : `El mercado real está cerrado. Solo opera el <strong>OTC del bróker</strong>, cuyas cotizaciones no coinciden con Twelve Data.`
+    };
 }
 
 function isAssetClosedNow(symbol) {
-    const cls = getAssetClass(symbol);
-    if (cls === 'crypto') return false;
-    const now = new Date();
-    const dayUTC = now.getUTCDay();
-    const hourUTC = now.getUTCHours();
-    const minUTC = now.getUTCMinutes();
-    const totalMin = hourUTC * 60 + minUTC;
-
-    // Acciones e índices EE.UU.: L-V 14:30 - 21:00 UTC (aprox. horario regular)
-    if (cls === 'stock' || cls === 'index') {
-        if (dayUTC === 0 || dayUTC === 6) return true;
-        return totalMin < (14 * 60 + 30) || totalMin >= (21 * 60);
-    }
-
-    // Forex y Materias Primas: cierra viernes 22:00 UTC, abre domingo 22:00 UTC
-    return dayUTC === 6 || (dayUTC === 5 && hourUTC >= 22) || (dayUTC === 0 && hourUTC < 22);
+    return getMarketScheduleInfo(symbol).isClosed;
 }
 
 function updatePairSelectLabels() {
@@ -217,7 +321,7 @@ function updatePairSelectLabels() {
 }
 
 function isCryptoAsset(symbol) {
-    return ['BTC/USD', 'ETH/USD', 'SOL/USD', 'XRP/USD'].includes(symbol);
+    return CRYPTO_SYMBOLS.includes(symbol);
 }
 
 function checkMarketStatus(symbol) {
@@ -227,36 +331,26 @@ function checkMarketStatus(symbol) {
     const alertSub = document.getElementById('marketAlertSub');
     const statusBadge = document.getElementById('pairMarketStatus');
 
-    const cls = getAssetClass(sym);
-    const isClosed = cls === 'crypto' ? false : isAssetClosedNow(sym);
+    const info = getMarketScheduleInfo(sym);
 
     if (statusBadge) {
-        if (cls === 'crypto') {
-            statusBadge.textContent = '24/7';
-            statusBadge.className = 'pair-status-badge open';
-        } else if (isClosed) {
-            statusBadge.textContent = 'CERRADO (OTC)';
-            statusBadge.className = 'pair-status-badge closed';
-        } else {
-            statusBadge.textContent = 'ABIERTO';
-            statusBadge.className = 'pair-status-badge open';
-        }
+        statusBadge.textContent = info.badgeText;
+        statusBadge.className = `pair-status-badge ${info.badgeClass}`;
+        statusBadge.title = info.verdict;
     }
 
-    if (cls === 'crypto') {
-        alertBox.hidden = true;
+    if (info.state === '24_7' || info.state === 'OPEN') {
+        if (alertBox) alertBox.hidden = true;
         return false;
     }
 
-    if (isClosed) {
+    if (alertBox) {
         alertBox.hidden = false;
-        alertTitle.textContent = `⛔ ACTIVO REAL CERRADO (${sym}) — SOLO OTC DEL BRÓKER`;
-        alertSub.innerHTML =
-            'El mercado real de este activo está cerrado. Solo opera el <strong>OTC del bróker</strong>, cuyas cotizaciones no coinciden con Twelve Data.';
-    } else {
-        alertBox.hidden = true;
+        alertBox.className = info.isPreOpen ? 'market-alert market-preopen' : 'market-alert market-closed';
+        if (alertTitle) alertTitle.textContent = info.alertTitle;
+        if (alertSub) alertSub.innerHTML = info.alertHtml;
     }
-    return isClosed;
+    return true;
 }
 
 // --- AUDIO AUTOMÁTICO ---
@@ -759,37 +853,7 @@ function refreshPreSignalTimerStyle() {
     else bar.classList.remove('pre-urgent');
 }
 
-async function autoRefreshHistoricalPill() {
-    if (isAnalyzing) return;
-    const key = loadKey();
-    const pair = document.getElementById('pairSelect').value;
-    const tf = document.getElementById('tfSelect').value;
-    const txt = document.getElementById('preSignalText');
-    if (!key) {
-        if (txt) txt.textContent = 'Pre-señal: falta API Key';
-        return;
-    }
-    if (txt) txt.textContent = 'Pre-señal: leyendo...';
-    try {
-        const url = `https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(pair)}&interval=${encodeURIComponent(tf)}&outputsize=65&apikey=${encodeURIComponent(key)}&_ts=${Date.now()}`;
-        const data = await fetchWithTimeout(url, 10000);
-        if (Array.isArray(data.values) && data.values.length >= 30) {
-            const candles = [...data.values].reverse().map(v => ({
-                time: v.datetime,
-                open: parseFloat(v.open),
-                high: parseFloat(v.high),
-                low: parseFloat(v.low),
-                close: parseFloat(v.close)
-            }));
-            latestCandlesCache = candles;
-            renderHistoricalPill(candles);
-            const quickEval = evaluateCandles(candles);
-            syncSpectrumWithBoard(quickEval.signal, quickEval.confidence);
-        }
-    } catch (e) {
-        if (txt) txt.textContent = 'Pre-señal: sin respuesta';
-    }
-}
+
 
 function evaluateCandles(candles) {
     const closes = candles.map(c => c.close);
@@ -1241,23 +1305,32 @@ async function analyzeNow(keyOverride) {
             hero.classList.add('state-buy');
             specColor = '#10b981';
             document.getElementById('heroAction').textContent = 'COMPRAR';
-            document.getElementById('heroDetail').textContent = isClosed
-                ? `Ref cierre T ${res.stats.price} (Mercado cerrado • solo OTC)`
-                : `Ref cierre T ${res.stats.price} • Evaluará cierre T+1`;
+            const schedInfo = getMarketScheduleInfo(pair);
+            document.getElementById('heroDetail').textContent = schedInfo.isPreOpen
+                ? `Ref T ${res.stats.price} • ⏳ Abre en ${formatDurationMinutes(schedInfo.minutesToOpen)} (evitar OTC)`
+                : (isClosed
+                    ? `Ref cierre T ${res.stats.price} (Mercado cerrado • solo OTC)`
+                    : `Ref cierre T ${res.stats.price} • Evaluará cierre T+1`);
         } else if (res.signal === 'VENTA') {
             hero.classList.add('state-sell');
             specColor = '#ef4444';
             document.getElementById('heroAction').textContent = 'VENDER';
-            document.getElementById('heroDetail').textContent = isClosed
-                ? `Ref cierre T ${res.stats.price} (Mercado cerrado • solo OTC)`
-                : `Ref cierre T ${res.stats.price} • Evaluará cierre T+1`;
+            const schedInfo = getMarketScheduleInfo(pair);
+            document.getElementById('heroDetail').textContent = schedInfo.isPreOpen
+                ? `Ref T ${res.stats.price} • ⏳ Abre en ${formatDurationMinutes(schedInfo.minutesToOpen)} (evitar OTC)`
+                : (isClosed
+                    ? `Ref cierre T ${res.stats.price} (Mercado cerrado • solo OTC)`
+                    : `Ref cierre T ${res.stats.price} • Evaluará cierre T+1`);
         } else {
             hero.classList.add('state-wait');
             specColor = '#f59e0b';
             document.getElementById('heroAction').textContent = 'ESPERAR';
-            document.getElementById('heroDetail').textContent = isClosed
-                ? `Mercado real cerrado • ${res.paSummary}`
-                : `Sin confluencia • ${res.paSummary}`;
+            const schedInfoWait = getMarketScheduleInfo(pair);
+            document.getElementById('heroDetail').textContent = schedInfoWait.isPreOpen
+                ? `⏳ Abre en ${formatDurationMinutes(schedInfoWait.minutesToOpen)} • ${res.paSummary}`
+                : (isClosed
+                    ? `Mercado real cerrado • ${res.paSummary}`
+                    : `Sin confluencia • ${res.paSummary}`);
         }
 
         playSignalAlert(res.signal);
